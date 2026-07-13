@@ -136,6 +136,7 @@ final class builtin_components {
         $hook->add_condition('course', filter\course_condition::class);
         $hook->add_condition('current_course', filter\current_course_condition::class);
         $hook->add_condition('current_course_context', filter\current_course_context_condition::class);
+        $hook->add_condition('hide_suspended_users', filter\hide_suspended_users_condition::class);
         $hook->add_condition('logged_in_user', filter\logged_in_user_condition::class);
         $hook->add_condition('my_groups', filter\my_groups_condition::class);
         $hook->add_condition('online_users', filter\online_users_condition::class);

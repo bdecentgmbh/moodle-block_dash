@@ -223,19 +223,15 @@ class external extends external_api {
             $PAGE->set_pagelayout($pagelayout);
         }
         $public = false;
+        $item = null;
         if ($params['gallery_item'] !== '') {
-            // An embedded gallery item has no block row: rebuild it from the item, in its context. It is checked
-            // below like a stored block: the context, moodle/block:view and its access restrictions.
+            // An embedded gallery item has no block row: it is rebuilt from the item below, and access
+            // is checked against the context it is embedded in, not against its host block.
             $item = \block_dash\gallery\gallery::get_item($params['gallery_item']);
             if (!$item || $item->is_hidden() || !$item->is_embeddable() || !$item->is_available()) {
                 throw new \moodle_exception('galleryerrornotusable', 'block_dash');
             }
-            $block = \block_dash\gallery\embed_block::create(
-                $item,
-                \context::instance_by_id($params['context_id']),
-                $PAGE,
-                $params['block_instance_id']
-            );
+            $accesscontext = \context::instance_by_id($params['context_id']);
         } else {
             $blockinstance = $DB->get_record(
                 'block_instances',
@@ -245,20 +241,25 @@ class external extends external_api {
             );
             $block = block_instance('dash', $blockinstance);
             $public = dashboard_lookup::is_public_dashboard($blockinstance);
+            $accesscontext = $block->context;
         }
 
         if (!$public) {
             // Verify the block created for frontpage. and user not loggedin allow to access the block content.
-            [$unused, $course, $cm] = get_context_info_array($block->context->id);
+            [$unused, $course, $cm] = get_context_info_array($accesscontext->id);
             if (isset($course->id) && $course->id == $SITE->id && !isloggedin()) {
                 require_course_login($course);
                 $coursecontext = \context_course::instance($course->id);
                 $PAGE->set_context($coursecontext);
             } else {
-                self::validate_context($block->context);
+                self::validate_context($accesscontext);
             }
         } else {
-            $PAGE->set_context($block->context);
+            $PAGE->set_context($accesscontext);
+        }
+
+        if ($item) {
+            $block = \block_dash\gallery\embed_block::create($item, $accesscontext, $PAGE, $params['block_instance_id']);
         }
 
         // The block's own restrictions apply here as they do when the page shows the block. They depend on that page,

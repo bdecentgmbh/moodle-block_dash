@@ -362,18 +362,37 @@ function block_dash_user_can_edit_block(block_base $block): bool {
  * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
  *
  * @param context $context The block context.
- * @return string[] Identifiers.
+ * @param string $type '' for data sources and widgets, 'datasource' or 'widget' for one kind only.
+ * @return array Identifier => form option of the data source.
  */
-function block_dash_choosable_data_sources(context $context): array {
+function block_dash_choosable_data_source_options(context $context, string $type = ''): array {
     $options = [];
-    if (has_capability('block/dash:managedatasource', $context)) {
+    if ($type !== 'widget' && has_capability('block/dash:managedatasource', $context)) {
         $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options();
     }
-    if (has_capability('block/dash:managewidget', $context)) {
+    if ($type !== 'datasource' && has_capability('block/dash:managewidget', $context)) {
         $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options('widget');
     }
 
-    return array_values(array_filter(array_keys($options), 'block_dash_visible_addons'));
+    foreach (array_keys($options) as $identifier) {
+        // Data sources with sensitive data are only for those who could see that data themselves.
+        $datasource = \block_dash\local\data_source\data_source_factory::build_data_source($identifier, $context);
+        if (!block_dash_visible_addons($identifier) || ($datasource && !$datasource->can_configure())) {
+            unset($options[$identifier]);
+        }
+    }
+
+    return $options;
+}
+
+/**
+ * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
+ *
+ * @param context $context The block context.
+ * @return string[] Identifiers.
+ */
+function block_dash_choosable_data_sources(context $context): array {
+    return array_keys(block_dash_choosable_data_source_options($context));
 }
 
 /**

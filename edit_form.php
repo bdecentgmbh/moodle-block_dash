@@ -374,6 +374,25 @@ class block_dash_edit_form extends block_edit_form {
     }
 
     /**
+     * Refuse a data source or widget that the current user may not choose for this block.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array Errors.
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+
+        $chosen = $data['config_data_source_idnumber'] ?? null;
+        $current = $this->block->config->data_source_idnumber ?? null;
+        if ($chosen && $chosen !== $current && !in_array($chosen, block_dash_choosable_data_sources($this->block->context), true)) {
+            $errors['datasources'] = get_string('nopermissions', 'error', get_string('datasource', 'block_dash'));
+        }
+
+        return $errors;
+    }
+
+    /**
      * Add available data source groups.
      *
      * @param moodleform $mform
@@ -461,7 +480,8 @@ class block_dash_edit_form extends block_edit_form {
         global $OUTPUT;
         // Group of datasources.
         if (has_capability('block/dash:managedatasource', $context)) {
-            $datasources = data_source_factory::get_data_source_form_options();
+            // Only data sources this user may choose: those with sensitive data need access to that data.
+            $datasources = block_dash_choosable_data_source_options($context, 'datasource');
             // Description of the datasources.
             $group[] = $mform->createElement(
                 'html',
@@ -488,7 +508,7 @@ class block_dash_edit_form extends block_edit_form {
 
         // Widgets data source.
         if (has_capability('block/dash:managewidget', $context)) {
-            $widgetlist = data_source_factory::get_data_source_form_options('widget');
+            $widgetlist = block_dash_choosable_data_source_options($context, 'widget');
             $widgets[] = $mform->createElement(
                 'html',
                 html_writer::tag('p', get_string('widgetsdesc', 'block_dash'), ['class' => 'dash-source-desc'])

@@ -498,6 +498,53 @@ abstract class abstract_data_source implements data_source_interface, \templatab
         return $this->layout;
     }
 
+    // Region Data scope.
+
+    /**
+     * Whether this data source shows data of other users across courses, such as logs, role assignments or completions.
+     *
+     * The block's form then reminds the configurer that everyone who can see the block sees this data, and a block in
+     * a course shows only that course's data unless it is set to all courses. Such data sources also override
+     * can_configure(), and restrict their rows to get_data_scope_context().
+     *
+     * @return bool
+     */
+    public function has_sensitive_data(): bool {
+        return false;
+    }
+
+    /**
+     * Context whose data the block shows: the block's course, unless the block is outside a course or set to show all
+     * courses, then the system context.
+     *
+     * @param string|null $scope 'course' or 'site', instead of the block's setting.
+     * @return \context
+     */
+    public function get_data_scope_context(?string $scope = null): \context {
+        $scope = $scope ?? ($this->get_preferences('datascope') ?: 'course');
+        $coursecontext = $this->get_context()->get_course_context(false);
+        if ($scope !== 'site' && $coursecontext && $coursecontext->instanceid != SITEID) {
+            return $coursecontext;
+        }
+        return \context_system::instance();
+    }
+
+    /**
+     * Whether the current user may choose this data source for its block.
+     *
+     * Data sources with sensitive data allow it only to users who could see that data themselves, as core's equivalent
+     * report would let them, in the scope of the block. The block then shows the data to its audience, like a report
+     * of the report builder.
+     *
+     * @param \context|null $scopecontext Scope to check instead of get_data_scope_context().
+     * @return bool
+     */
+    public function can_configure(?\context $scopecontext = null): bool {
+        return true;
+    }
+
+    // Endregion.
+
     /**
      * Get context.
      *
@@ -521,6 +568,30 @@ abstract class abstract_data_source implements data_source_interface, \templatab
     }
 
     /**
+     * Add the notice about the audience, and the choice of the data scope, for data sources with sensitive data.
+     *
+     * @param \MoodleQuickForm $mform
+     */
+    protected function build_data_scope_elements(\MoodleQuickForm $mform): void {
+        global $OUTPUT;
+
+        $mform->addElement('html', $OUTPUT->notification(get_string('sensitivedatanotice', 'block_dash'), 'info', false));
+
+        $coursecontext = $this->get_context()->get_course_context(false);
+        if (!$coursecontext || $coursecontext->instanceid == SITEID) {
+            return;
+        }
+        $scopes = ['course' => get_string('datascope:course', 'block_dash')];
+        // All courses only for configurers who could see the data of all courses themselves.
+        if ($this->get_preferences('datascope') === 'site' || $this->can_configure(\context_system::instance())) {
+            $scopes['site'] = get_string('datascope:site', 'block_dash');
+        }
+        $mform->addElement('select', 'config_preferences[datascope]', get_string('datascope', 'block_dash'), $scopes);
+        $mform->setType('config_preferences[datascope]', PARAM_ALPHA);
+        $mform->addHelpButton('config_preferences[datascope]', 'datascope', 'block_dash');
+    }
+
+    /**
      * Add form fields to the block edit form. IMPORTANT: Prefix field names with config_ otherwise the values will
      * not be saved.
      *
@@ -531,6 +602,9 @@ abstract class abstract_data_source implements data_source_interface, \templatab
     public function build_preferences_form(\moodleform $form, \MoodleQuickForm $mform) {
         if ($form->get_tab() == preferences_form::TAB_GENERAL) {
             $mform->addElement('static', 'data_source_name', get_string('datasource', 'block_dash'), $this->get_name());
+            if ($this->has_sensitive_data()) {
+                $this->build_data_scope_elements($mform);
+            }
 
             $mform->addElement(
                 'select',

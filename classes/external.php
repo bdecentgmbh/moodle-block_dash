@@ -400,6 +400,14 @@ class external extends external_api {
 
         $configpreferences = $data['config_preferences'];
         $config->preferences = self::recursive_config_merge($config->preferences, $configpreferences, '');
+
+        // With the new preferences, such as all courses instead of this course, the user must still be one who may
+        // choose the data source.
+        $block->config = $config;
+        $datasource = block_builder::create($block)->get_configuration()->get_data_source();
+        if ($datasource && !$datasource->can_configure()) {
+            throw new \required_capability_exception($context, 'block/dash:managedatasource', 'nopermissions', '');
+        }
         $block->instance_config_save($config);
 
         return [

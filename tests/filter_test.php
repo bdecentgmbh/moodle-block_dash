@@ -29,6 +29,8 @@ use block_dash\local\data_grid\filter\filter;
 use block_dash\local\data_grid\filter\filter_collection;
 use block_dash\local\data_grid\filter\filter_collection_interface;
 use block_dash\local\data_grid\filter\filter_interface;
+use block_dash\local\data_grid\filter\logged_in_user_condition;
+use block_dash\local\data_grid\filter\select_filter;
 
 /**
  * Unit test for filtering.
@@ -114,6 +116,29 @@ final class filter_test extends \advanced_testcase {
         $this->assertCount(1, $this->filtercollection->get_applied_filters());
 
         $this->assertCount(1, $this->filtercollection->get_filters_with_values());
+    }
+
+    /**
+     * Viewers can filter only by the values a filter offers.
+     *
+     * @covers \block_dash\local\data_grid\filter\filter_collection::apply_filter
+     * @return void
+     */
+    public function test_only_offered_values_are_applied(): void {
+        $choice = new choice_filter('choice', 'table.choice', ['a' => 'A', 5 => 'Five']);
+        $choice->init();
+        $this->filtercollection->add_filter($choice);
+        $this->filtercollection->add_filter(new logged_in_user_condition('current_user', 'u.id'));
+
+        $this->assertTrue($this->filtercollection->apply_filter('choice', 'a'));
+        $this->assertTrue($this->filtercollection->apply_filter('choice', '5'));
+        $this->assertTrue($this->filtercollection->apply_filter('choice', select_filter::ALL_OPTION));
+        $this->assertFalse($this->filtercollection->apply_filter('choice', 'b'));
+        $this->assertFalse($this->filtercollection->apply_filter('choice', ['a']));
+        $this->assertEquals(['a', '5', select_filter::ALL_OPTION], $choice->get_raw_value());
+
+        $this->assertFalse($this->filtercollection->apply_filter('filter1', ['x' => 1]));
+        $this->assertFalse($this->filtercollection->apply_filter('current_user', 2));
     }
 
     /**

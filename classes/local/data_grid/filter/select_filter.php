@@ -124,6 +124,16 @@ abstract class select_filter extends filter {
     }
 
     /**
+     * Whether a viewer may filter by this value: only the offered options are accepted.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return parent::is_valid_value($value) && array_key_exists($value, $this->options);
+    }
+
+    /**
      * Get selected options.
      * @return array
      */

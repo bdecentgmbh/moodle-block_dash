@@ -120,4 +120,50 @@ final class user_privacy_test extends \advanced_testcase {
         $this->setUser($this->user);
         $this->assertSame('hidden value', $this->shown('u_pf_secret', 'hidden value'));
     }
+
+    /**
+     * Names of the filters the Users data source offers the current user.
+     *
+     * @return string[]
+     */
+    protected function filters(): array {
+        user_privacy_attribute::reset_cache();
+        $source = new \block_dash\local\data_source\users_data_source(\context_system::instance());
+        return array_map(fn($filter) => $filter->get_name(), $source->build_filter_collection()->get_filters());
+    }
+
+    /**
+     * Filters on user fields are offered only to viewers who may see the field.
+     *
+     * @covers \block_dash\local\data_source\users_data_source::build_filter_collection
+     */
+    public function test_filters_follow_field_privacy(): void {
+        $this->getDataGenerator()->create_custom_profile_field([
+            'datatype' => 'text', 'shortname' => 'secret', 'name' => 'Secret', 'visible' => PROFILE_VISIBLE_PRIVATE,
+        ]);
+        $this->getDataGenerator()->create_custom_profile_field([
+            'datatype' => 'text', 'shortname' => 'open', 'name' => 'Open', 'visible' => PROFILE_VISIBLE_ALL,
+        ]);
+        $this->getDataGenerator()->create_custom_profile_field([
+            'datatype' => 'checkbox', 'shortname' => 'agreed', 'name' => 'Agreed', 'visible' => PROFILE_VISIBLE_ALL,
+        ]);
+        set_config('showuseridentity', 'email,department');
+        set_config('hiddenuserfields', 'lastaccess');
+
+        $this->setUser($this->viewer);
+        $filters = $this->filters();
+        foreach (['u_pf_open', 'u_pf_agreed', 'u_firstaccess'] as $name) {
+            $this->assertContains($name, $filters);
+        }
+        foreach (['u_pf_secret', 'u_department', 'u_institution', 'u_lastlogin'] as $name) {
+            $this->assertNotContains($name, $filters);
+        }
+
+        $this->setAdminUser();
+        $filters = $this->filters();
+        foreach (['u_pf_open', 'u_pf_agreed', 'u_firstaccess', 'u_pf_secret', 'u_department', 'u_institution'] as $name) {
+            $this->assertContains($name, $filters);
+        }
+        $this->assertContains('u_lastlogin', $filters);
+    }
 }

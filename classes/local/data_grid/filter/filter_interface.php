@@ -139,6 +139,14 @@ interface filter_interface {
     public function set_raw_value($value);
 
     /**
+     * Whether a viewer may filter by this value.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool;
+
+    /**
      * Check if a user value was set.
      *
      * @return bool

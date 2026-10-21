@@ -164,7 +164,7 @@ class filter_collection implements filter_collection_interface {
      *
      * @param string $name
      * @param mixed $value
-     * @return bool
+     * @return bool False if the value was not applied, for example because the filter does not offer it.
      */
     public function apply_filter($name, $value) {
         // Don't apply empty values.
@@ -173,6 +173,9 @@ class filter_collection implements filter_collection_interface {
         }
         foreach ($this->filters as $filter) {
             if ($filter->get_name() == $name) {
+                if (!$filter->is_valid_value($value)) {
+                    return false;
+                }
                 $filter->set_raw_value($value);
                 return true;
             }

@@ -142,6 +142,16 @@ class filter implements filter_interface {
     }
 
     /**
+     * Whether a viewer may filter by this value.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return is_string($value) || is_int($value);
+    }
+
+    /**
      * Check if a user value was set.
      *
      * @return bool

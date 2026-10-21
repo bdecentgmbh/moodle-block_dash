@@ -48,6 +48,16 @@ class condition extends filter {
     }
 
     /**
+     * Conditions are set in the block configuration, not by viewers.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return false;
+    }
+
+    /**
      * Override this method and call it after creating a form element.
      *
      * @param filter_collection_interface $filtercollection

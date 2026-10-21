@@ -42,7 +42,7 @@ class user_privacy_attribute extends abstract_field_attribute {
      * @return mixed
      */
     public function transform_data($data, \stdClass $record) {
-        global $CFG, $USER;
+        global $USER;
 
         if ($data === null || $data === '') {
             return $data;
@@ -51,24 +51,45 @@ class user_privacy_attribute extends abstract_field_attribute {
         if ($userid && $userid == $USER->id) {
             return $data;
         }
-        if (self::has_capability('moodle/user:viewalldetails')) {
+        if (self::can_view_field($this->get_options())) {
+            return $data;
+        }
+        if ($this->get_option('identity') === 'email' && self::email_shared_with_viewer($userid)) {
             return $data;
         }
 
-        if (($field = $this->get_option('identity')) !== null) {
-            $visible = in_array($field, self::identity_fields()) || ($field === 'email' && self::email_shared_with_viewer($userid));
-        } else if (($hidden = $this->get_option('hidden')) !== null) {
-            $visible = !in_array($hidden, self::hidden_fields()) || self::has_capability('moodle/user:viewhiddendetails')
+        return null;
+    }
+
+    /**
+     * Whether the current user may see a field of other users where the block is shown.
+     *
+     * Filters on user fields use it too, so they offer only what the field itself shows.
+     *
+     * @param array $options One of 'identity', 'hidden' or 'profilefield', as for the attribute.
+     * @return bool
+     */
+    public static function can_view_field(array $options): bool {
+        global $CFG;
+
+        if (self::has_capability('moodle/user:viewalldetails')) {
+            return true;
+        }
+        if (isset($options['identity'])) {
+            return in_array($options['identity'], self::identity_fields());
+        }
+        if (isset($options['hidden'])) {
+            return !in_array($options['hidden'], self::hidden_fields()) || self::has_capability('moodle/user:viewhiddendetails')
                 || self::has_capability('moodle/course:viewhiddenuserfields');
-        } else if (($profilevisible = $this->get_option('profilefield')) !== null) {
+        }
+        if (isset($options['profilefield'])) {
             require_once($CFG->dirroot . '/user/profile/lib.php');
-            $visible = $profilevisible == PROFILE_VISIBLE_ALL
-                || ($profilevisible == PROFILE_VISIBLE_TEACHERS && self::has_capability('moodle/course:viewhiddenuserfields'));
-        } else {
-            $visible = true;
+            return $options['profilefield'] == PROFILE_VISIBLE_ALL
+                || ($options['profilefield'] == PROFILE_VISIBLE_TEACHERS
+                    && self::has_capability('moodle/course:viewhiddenuserfields'));
         }
 
-        return $visible ? $data : null;
+        return true;
     }
 
     /**

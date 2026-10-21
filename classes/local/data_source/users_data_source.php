@@ -43,6 +43,7 @@ use block_dash\local\data_grid\filter\user_field_filter;
 use block_dash\local\data_grid\filter\user_profile_field_filter;
 use block_dash\local\data_grid\filter\current_course_condition;
 use block_dash\local\data_grid\filter\bool_filter;
+use block_dash\local\data_grid\field\attribute\user_privacy_attribute;
 use coding_exception;
 use context;
 /**
@@ -130,36 +131,39 @@ class users_data_source extends abstract_data_source {
 
         $filtercollection->add_filter(new group_filter('group', 'gm100.groupid'));
 
-        $filtercollection->add_filter(new user_field_filter(
-            'u_department',
-            'u.department',
-            'department',
-            get_string('department')
-        ));
-        $filtercollection->add_filter(new user_field_filter(
-            'u_institution',
-            'u.institution',
-            'institution',
-            get_string('institution')
-        ));
+        // Filters on user fields are offered only to viewers who may see the field, as the fields themselves are.
+        foreach (['department', 'institution'] as $userfield) {
+            if (user_privacy_attribute::can_view_field(['identity' => $userfield])) {
+                $filtercollection->add_filter(new user_field_filter(
+                    'u_' . $userfield,
+                    'u.' . $userfield,
+                    $userfield,
+                    get_string($userfield)
+                ));
+            }
+        }
 
-        $filter = new date_filter(
-            'u_lastlogin',
-            'u.lastlogin',
-            date_filter::DATE_FUNCTION_FLOOR,
-            get_string('lastlogin')
-        );
-        $filter->set_operation(filter::OPERATION_GREATER_THAN_EQUAL);
-        $filtercollection->add_filter($filter);
+        if (user_privacy_attribute::can_view_field(['hidden' => 'lastaccess'])) {
+            $filter = new date_filter(
+                'u_lastlogin',
+                'u.lastlogin',
+                date_filter::DATE_FUNCTION_FLOOR,
+                get_string('lastlogin')
+            );
+            $filter->set_operation(filter::OPERATION_GREATER_THAN_EQUAL);
+            $filtercollection->add_filter($filter);
+        }
 
-        $filter = new date_filter(
-            'u_firstaccess',
-            'u.firstaccess',
-            date_filter::DATE_FUNCTION_FLOOR,
-            get_string('firstaccess')
-        );
-        $filter->set_operation(filter::OPERATION_GREATER_THAN_EQUAL);
-        $filtercollection->add_filter($filter);
+        if (user_privacy_attribute::can_view_field(['hidden' => 'firstaccess'])) {
+            $filter = new date_filter(
+                'u_firstaccess',
+                'u.firstaccess',
+                date_filter::DATE_FUNCTION_FLOOR,
+                get_string('firstaccess')
+            );
+            $filter->set_operation(filter::OPERATION_GREATER_THAN_EQUAL);
+            $filtercollection->add_filter($filter);
+        }
 
         $filtercollection->add_filter(new logged_in_user_condition('current_user', 'u.id'));
         $filtercollection->add_filter(new participants_condition('participants', 'u.id'));
@@ -177,18 +181,21 @@ class users_data_source extends abstract_data_source {
         }
 
         foreach (profile_get_custom_fields() as $field) {
+            if (!user_privacy_attribute::can_view_field(['profilefield' => (int) $field->visible])) {
+                continue;
+            }
             $alias = 'u_pf_' . strtolower($field->shortname);
             $select = $alias . '.data';
             switch ($field->datatype) {
                 case 'checkbox':
-                    $definitions[] = new bool_filter($alias, $select, $field->name);
+                    $filtercollection->add_filter(new bool_filter($alias, $select, format_string($field->name)));
                     break;
                 case 'datetime':
                     $filtercollection->add_filter(new date_filter(
                         $alias,
                         $select,
                         date_filter::DATE_FUNCTION_FLOOR,
-                        $field->name
+                        format_string($field->name)
                     ));
                     break;
                 case 'textarea':

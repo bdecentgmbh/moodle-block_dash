@@ -35,6 +35,11 @@ require_once("$CFG->libdir/filelib.php");
  */
 class block_dash extends block_base {
     /**
+     * CSS properties the block's design settings may set directly (config css[...]).
+     */
+    const CSS_PROPERTIES = ['min-height'];
+
+    /**
      * Initialize block instance.
      *
      * @throws coding_exception
@@ -378,14 +383,14 @@ class block_dash extends block_base {
     public function get_extra_css() {
         global $OUTPUT;
 
+        // Values that could end the style rule or add others are left out, see self::clean_css_value().
         $blockcss = [];
         $data = [
             'block' => $this,
-            'headerfootercolor' => isset($this->config->headerfootercolor) ? $this->config->headerfootercolor : null,
+            'headerfootercolor' => self::clean_css_value($this->config->headerfootercolor ?? null),
         ];
 
-        $backgroundgradient = isset($this->config->backgroundgradient)
-            ? str_replace(';', '', $this->config->backgroundgradient) : null;
+        $backgroundgradient = self::clean_css_value($this->config->backgroundgradient ?? null);
 
         if ($this->get_background_image_url()) {
             if ($backgroundgradient) {
@@ -398,26 +403,30 @@ class block_dash extends block_base {
                 $blockcss[] = sprintf('background-image: url(%s);', $this->get_background_image_url());
             }
         } else if ($backgroundgradient) {
-            $blockcss[] = sprintf('background-image: %s;', $this->config->backgroundgradient);
+            $blockcss[] = sprintf('background-image: %s;', $backgroundgradient);
         }
 
         // Background postition.
         if (isset($this->config->backgroundimage_position)) {
             $bgpostion = $this->config->backgroundimage_position;
-            $bgpostionvalue = ($bgpostion == 'custom') ? $this->config->backgroundimage_customposition : $bgpostion;
-            $blockcss[] = sprintf('background-position: %s;', $bgpostionvalue);
+            $bgpostionvalue = ($bgpostion == 'custom') ? ($this->config->backgroundimage_customposition ?? null) : $bgpostion;
+            if ($bgpostionvalue = self::clean_css_value($bgpostionvalue)) {
+                $blockcss[] = sprintf('background-position: %s;', $bgpostionvalue);
+            }
         }
 
         // Background size.
         if (isset($this->config->backgroundimage_size)) {
             $bgsize = $this->config->backgroundimage_size;
-            $bgsizevalue = ($bgsize == 'custom') ? $this->config->backgroundimage_customsize : $bgsize;
-            $blockcss[] = sprintf('background-size: %s;', $bgsizevalue);
+            $bgsizevalue = ($bgsize == 'custom') ? ($this->config->backgroundimage_customsize ?? null) : $bgsize;
+            if ($bgsizevalue = self::clean_css_value($bgsizevalue)) {
+                $blockcss[] = sprintf('background-size: %s;', $bgsizevalue);
+            }
         }
 
         if (isset($this->config->css) && is_array($this->config->css)) {
-            foreach ($this->config->css as $property => $value) {
-                if (!empty($value)) {
+            foreach (self::CSS_PROPERTIES as $property) {
+                if ($value = self::clean_css_value($this->config->css[$property] ?? null)) {
                     $blockcss[] = sprintf('%s: %s;', $property, $value);
                 }
             }
@@ -425,8 +434,7 @@ class block_dash extends block_base {
 
         if (isset($this->config->border_option)) {
             if ($this->config->border_option) {
-                $bordervalue = isset($this->config->border) && ($this->config->border) ? $this->config->border
-                    : "1px solid rgba(0,0,0,.125)";
+                $bordervalue = self::clean_css_value($this->config->border ?? null) ?? "1px solid rgba(0,0,0,.125)";
                 $blockcss[] = sprintf('%s: %s;', 'border', $bordervalue);
             } else {
                 $blockcss[] = sprintf('%s: %s;', 'border', "none");
@@ -436,6 +444,20 @@ class block_dash extends block_base {
         $data['blockcss'] = implode(PHP_EOL, $blockcss);
 
         return $OUTPUT->render_from_template('block_dash/extra_css', $data);
+    }
+
+    /**
+     * Returns a value of the block's design settings if it is safe in its style rule, or null.
+     *
+     * The values are written into a style element. Without braces, semicolons, colons, quotes or slashes they can't
+     * end the rule, add other rules or load anything from elsewhere.
+     *
+     * @param mixed $value
+     * @return string|null
+     */
+    public static function clean_css_value($value): ?string {
+        $value = is_scalar($value) ? trim((string) $value) : '';
+        return ($value !== '' && preg_match('/^[a-z0-9#%.,()\s+!-]+$/i', $value)) ? $value : null;
     }
 
     /**

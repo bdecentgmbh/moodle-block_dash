@@ -143,7 +143,7 @@ class block_builder {
                 $data['header_content'] = format_text(
                     $this->blockinstance->config->header_content['text'],
                     $this->blockinstance->config->header_content['format'],
-                    ['noclean' => true]
+                    ['noclean' => $this->content_is_trusted()]
                 );
             }
 
@@ -151,7 +151,7 @@ class block_builder {
                 $data['footer_content'] = format_text(
                     $this->blockinstance->config->footer_content['text'],
                     $this->blockinstance->config->footer_content['format'],
-                    ['noclean' => true]
+                    ['noclean' => $this->content_is_trusted()]
                 );
             }
 
@@ -189,6 +189,28 @@ class block_builder {
         $content->text = $text;
 
         return $content;
+    }
+
+    /**
+     * Whether the header and footer may be output unfiltered, by the rule of core's HTML block.
+     *
+     * Only users who may edit the block can change them, and core counts that as a risk of XSS, so embedded media and
+     * other markup stay. The exception is a block on a user's page, such as a public profile, when somebody else
+     * looks at it: they see the content cleaned.
+     *
+     * @return bool
+     */
+    public function content_is_trusted(): bool {
+        global $USER;
+
+        $parent = \context::instance_by_id($this->blockinstance->instance->parentcontextid, IGNORE_MISSING);
+        if (!$parent) {
+            return false;
+        }
+        if ($parent->contextlevel == CONTEXT_USER) {
+            return $parent->instanceid == $USER->id;
+        }
+        return true;
     }
 
     /**

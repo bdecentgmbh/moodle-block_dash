@@ -383,6 +383,29 @@ class block_dash_edit_form extends block_edit_form {
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
+        // Design values are written into a style element, see block_dash::clean_css_value(). Hidden fields aren't used.
+        $cssvalues = [
+            'config_backgroundgradient' => $data['config_backgroundgradient'] ?? '',
+            'config_headerfootercolor' => $data['config_headerfootercolor'] ?? '',
+        ];
+        if (($data['config_backgroundimage_position'] ?? '') === 'custom') {
+            $cssvalues['config_backgroundimage_customposition'] = $data['config_backgroundimage_customposition'] ?? '';
+        }
+        if (($data['config_backgroundimage_size'] ?? '') === 'custom') {
+            $cssvalues['config_backgroundimage_customsize'] = $data['config_backgroundimage_customsize'] ?? '';
+        }
+        if (!empty($data['config_border_option'])) {
+            $cssvalues['config_border'] = $data['config_border'] ?? '';
+        }
+        foreach (block_dash::CSS_PROPERTIES as $property) {
+            $cssvalues["config_css[$property]"] = $data['config_css'][$property] ?? '';
+        }
+        foreach ($cssvalues as $element => $value) {
+            if (trim((string) $value) !== '' && block_dash::clean_css_value($value) === null) {
+                $errors[$element] = get_string('invalidcssvalue', 'block_dash');
+            }
+        }
+
         $chosen = $data['config_data_source_idnumber'] ?? null;
         $current = $this->block->config->data_source_idnumber ?? null;
         if ($chosen && $chosen !== $current && !in_array($chosen, block_dash_choosable_data_sources($this->block->context), true)) {

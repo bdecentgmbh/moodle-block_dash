@@ -656,6 +656,7 @@ $string['initial'] = "Initial";
 $string['inprogresscirclecolor'] = 'In progress';
 $string['inprogresscirclecolor_desc'] = 'Colour for courses the user has started but not completed.';
 $string['inprogresscirclecolor_help'] = 'Select the color used to display available courses in circle form on the learning path.';
+$string['invalidcssvalue'] = 'Enter a CSS value made of letters, digits, spaces and the characters # % . , ( ) + - ! only.';
 $string['invalididnumberunique'] = 'ID Number already exists.';
 $string['invalidoperator'] = 'Invalid operator {$a->operator}.';
 $string['invalidshortname'] = 'Invalid shortname. It must only contain letters a-zA-Z or hyphens (-).';

@@ -115,6 +115,12 @@ class mylearning_widget extends abstract_widget {
             $course->customfields = $this->customfields($course);
             $course->courseurl = new \moodle_url('/course/view.php', ['id' => $course->id]);
             $course->summary = shorten_text($summary, 200);
+            // The plain name is for attributes, where the template escapes it; format_string() leaves quotes.
+            $course->fullnameplain = format_string(
+                $course->fullname,
+                true,
+                ['context' => \context_course::instance($course->id), 'escape' => false]
+            );
             $course->fullname = $courseelement->get_formatted_fullname();
         });
         $this->data = (!empty($courses)) ? ['courses' => array_values($courses)] : [];

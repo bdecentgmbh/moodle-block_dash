@@ -65,7 +65,7 @@ function xmldb_block_dash_upgrade($oldversion) {
         $oldidentifiers = array_keys($layoutmapping);
 
         foreach ($DB->get_records('block_instances', ['blockname' => 'dash']) as $record) {
-            $config = unserialize(base64_decode($record->configdata));
+            $config = unserialize_object(base64_decode($record->configdata));
             if (empty($config) || !isset($config->preferences['layout'])) {
                 continue;
             }

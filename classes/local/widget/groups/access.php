@@ -20,7 +20,8 @@ namespace block_dash\local\widget\groups;
  * Permission checks of the My groups widget, shared by its web services and its fragment.
  *
  * The widget's own capabilities decide what the widget offers in a block. These checks decide what the current
- * user may do with a particular group or course, the way core's group pages do.
+ * user may do with a particular group or course: what core's group pages allow, or what the widget's capability
+ * allows in that course.
  *
  * @package    block_dash
  * @copyright  2026 bdecent gmbh <https://bdecent.de>
@@ -28,8 +29,8 @@ namespace block_dash\local\widget\groups;
  */
 class access {
     /**
-     * Returns the group if the current user may add members to it: a group they belong to, or any group of a course
-     * whose groups they manage.
+     * Returns the group if the current user may add members to it: a group they belong to, in a course where they may
+     * add members with the widget, or any group of a course whose groups they manage.
      *
      * @param int $groupid
      * @return \stdClass The group.
@@ -41,25 +42,43 @@ class access {
 
         $group = groups_get_group($groupid, '*', MUST_EXIST);
         $coursecontext = \context_course::instance($group->courseid);
-        if (!groups_is_member($group->id) && !has_capability('moodle/course:managegroups', $coursecontext)) {
+        if (has_capability('moodle/course:managegroups', $coursecontext)) {
+            return $group;
+        }
+        if (!groups_is_member($group->id)) {
             throw new \required_capability_exception($coursecontext, 'moodle/course:managegroups', 'nopermissions', '');
         }
+        require_capability('block/dash:mygroups_addusers', $coursecontext);
 
         return $group;
     }
 
     /**
-     * Returns the course context if the current user may create a group in the course: they are enrolled in it, or
-     * they manage its groups.
+     * Whether the current user may create a group in the course: they are enrolled in it and may create groups with
+     * the widget there, or they manage its groups.
+     *
+     * @param int $courseid
+     * @return bool
+     */
+    public static function can_create_group(int $courseid): bool {
+        $coursecontext = \context_course::instance($courseid);
+
+        return has_capability('moodle/course:managegroups', $coursecontext)
+            || (is_enrolled($coursecontext, null, '', true) && has_capability('block/dash:mygroups_creategroup', $coursecontext));
+    }
+
+    /**
+     * Returns the course context if the current user may create a group in the course.
      *
      * @param int $courseid
      * @return \context_course
      * @throws \required_capability_exception
+     * @see self::can_create_group()
      */
     public static function require_can_create_group(int $courseid): \context_course {
         $coursecontext = \context_course::instance($courseid);
-        if (!is_enrolled($coursecontext, null, '', true) && !has_capability('moodle/course:managegroups', $coursecontext)) {
-            throw new \required_capability_exception($coursecontext, 'moodle/course:managegroups', 'nopermissions', '');
+        if (!self::can_create_group($courseid)) {
+            throw new \required_capability_exception($coursecontext, 'block/dash:mygroups_creategroup', 'nopermissions', '');
         }
 
         return $coursecontext;

@@ -225,6 +225,33 @@ final class access_test extends \advanced_testcase {
         }
     }
 
+    public function test_widget_capabilities_apply_in_the_target_course(): void {
+        global $CFG;
+        $coursecontext = \context_course::instance($this->course->id);
+        assign_capability('block/dash:mygroups_addusers', CAP_PREVENT, $CFG->defaultuserroleid, $coursecontext->id, true);
+        assign_capability('block/dash:mygroups_creategroup', CAP_PREVENT, $CFG->defaultuserroleid, $coursecontext->id, true);
+        $this->setUser($this->member1);
+
+        $this->assertFalse(access::can_create_group($this->course->id));
+        try {
+            external::create_group($this->blockcontext->id, $this->formdata([
+                'courseid' => $this->course->id, 'name' => 'Elsewhere',
+            ]));
+            $this->fail('The widget must not create groups in a course where its capability is not granted.');
+        } catch (\required_capability_exception $e) {
+            $this->assertFalse(groups_get_group_by_name($this->course->id, 'Elsewhere'));
+        }
+
+        $this->expectException(\required_capability_exception::class);
+        try {
+            external::add_members($this->blockcontext->id, $this->formdata([
+                'groupid' => $this->group->id, 'users' => [$this->student->id],
+            ]));
+        } finally {
+            $this->assertFalse(groups_is_member($this->group->id, $this->student->id));
+        }
+    }
+
     public function test_create_group_rejects_duplicate_names(): void {
         $this->setUser($this->student);
 

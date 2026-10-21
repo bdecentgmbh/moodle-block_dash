@@ -142,6 +142,23 @@ final class filter_test extends \advanced_testcase {
     }
 
     /**
+     * Filter form data is applied when it is a JSON list of names and values, and ignored otherwise.
+     *
+     * @covers \block_dash\local\data_grid\filter\filter_collection::apply_filter_form_data
+     * @return void
+     */
+    public function test_apply_filter_form_data(): void {
+        $invalid = ['', 'not json', 'null', '"filter1"', '[1, "x", {"name": ["filter1"], "value": 1}, {"name": "filter1"}]'];
+        foreach ($invalid as $json) {
+            $this->filtercollection->apply_filter_form_data($json);
+        }
+        $this->assertCount(0, $this->filtercollection->get_applied_filters());
+
+        $this->filtercollection->apply_filter_form_data('[{"name": "filter1", "value": "<b>5</b>"}]');
+        $this->assertSame('<b>5</b>', $this->filtercollection->get_filter('filter1')->get_raw_value());
+    }
+
+    /**
      * Test for filter_sql_and_params_collection() to ensure that the filter returns the sql and params collections.
      *
      * @covers ::filter_sql_and_params_collection

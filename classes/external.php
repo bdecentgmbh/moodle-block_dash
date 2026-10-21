@@ -259,12 +259,10 @@ class external extends external_api {
             }
 
             $bb = block_builder::create($block);
-            foreach (json_decode($params['filter_form_data'], true) as $filter) {
-                $bb->get_configuration()
-                    ->get_data_source()
-                    ->get_filter_collection()
-                    ->apply_filter($filter['name'], $filter['value']);
-            }
+            $bb->get_configuration()
+                ->get_data_source()
+                ->get_filter_collection()
+                ->apply_filter_form_data($params['filter_form_data']);
 
             $bb->get_configuration()->get_data_source()->get_paginator()->set_current_page($params['page']);
 

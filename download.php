@@ -29,7 +29,7 @@ use block_dash\local\block_builder;
 
 $download = optional_param('download', 'csv', PARAM_TEXT);
 $instanceid = required_param('block_instance_id', PARAM_INT);
-$filterformdata = optional_param('filter_form_data', '', PARAM_TEXT);
+$filterformdata = optional_param('filter_form_data', '', PARAM_RAW); // JSON, decoded and checked by the filters.
 $currentpage = optional_param('page', 0, PARAM_INT);
 $sortfield = optional_param('sort_field', '', PARAM_TEXT);
 $sortdir = optional_param('sort_direction', '', PARAM_TEXT);
@@ -58,12 +58,10 @@ if (!$bbdownload->get_configuration()->get_data_source()->get_preferences('expor
     return false;
 }
 
-foreach (json_decode($filterformdata, true) as $filter) {
-    $bbdownload->get_configuration()
-        ->get_data_source()
-        ->get_filter_collection()
-        ->apply_filter($filter['name'], $filter['value']);
-}
+$bbdownload->get_configuration()
+    ->get_data_source()
+    ->get_filter_collection()
+    ->apply_filter_form_data($filterformdata);
 
 $bbdownloadsource = $bbdownload->get_configuration()->get_data_source();
 $bbdownloadsource->set_data_pagination(); // Set before data method to apply filters first.

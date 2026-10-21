@@ -97,6 +97,13 @@ interface filter_collection_interface {
      * @return bool
      */
     public function apply_filter($fieldname, $value);
+
+    /**
+     * Applies the values of a filter form as the block's JavaScript sends them: a JSON list of names and values.
+     *
+     * @param string $json
+     */
+    public function apply_filter_form_data(string $json): void;
     /**
      * Get filters with user submitted values.
      *

@@ -24,6 +24,7 @@
 
 namespace block_dash;
 
+use block_dash\local\data_grid\filter\bool_filter;
 use block_dash\local\data_grid\filter\choice_filter;
 use block_dash\local\data_grid\filter\filter;
 use block_dash\local\data_grid\filter\filter_collection;
@@ -119,26 +120,41 @@ final class filter_test extends \advanced_testcase {
     }
 
     /**
-     * Viewers can filter only by the values a filter offers.
+     * Viewers can filter by users' details and groups only with the values the filter offers, and not set conditions.
      *
      * @covers \block_dash\local\data_grid\filter\filter_collection::apply_filter
      * @return void
      */
     public function test_only_offered_values_are_applied(): void {
-        $choice = new choice_filter('choice', 'table.choice', ['a' => 'A', 5 => 'Five']);
-        $choice->init();
-        $this->filtercollection->add_filter($choice);
+        $checkbox = new bool_filter('checkbox', 'table.checkbox');
+        $checkbox->init();
+        $this->filtercollection->add_filter($checkbox);
         $this->filtercollection->add_filter(new logged_in_user_condition('current_user', 'u.id'));
 
-        $this->assertTrue($this->filtercollection->apply_filter('choice', 'a'));
-        $this->assertTrue($this->filtercollection->apply_filter('choice', '5'));
-        $this->assertTrue($this->filtercollection->apply_filter('choice', select_filter::ALL_OPTION));
-        $this->assertFalse($this->filtercollection->apply_filter('choice', 'b'));
-        $this->assertFalse($this->filtercollection->apply_filter('choice', ['a']));
-        $this->assertEquals(['a', '5', select_filter::ALL_OPTION], $choice->get_raw_value());
+        $this->assertTrue($this->filtercollection->apply_filter('checkbox', '1'));
+        $this->assertTrue($this->filtercollection->apply_filter('checkbox', 0));
+        $this->assertTrue($this->filtercollection->apply_filter('checkbox', select_filter::ALL_OPTION));
+        $this->assertFalse($this->filtercollection->apply_filter('checkbox', '2'));
+        $this->assertFalse($this->filtercollection->apply_filter('checkbox', ['1']));
+        $this->assertEquals(['1', 0, select_filter::ALL_OPTION], $checkbox->get_raw_value());
 
         $this->assertFalse($this->filtercollection->apply_filter('filter1', ['x' => 1]));
         $this->assertFalse($this->filtercollection->apply_filter('current_user', 2));
+    }
+
+    /**
+     * Other select filters accept values they don't offer yet, as many add their options with the form element.
+     *
+     * @covers \block_dash\local\data_grid\filter\filter_collection::apply_filter
+     * @return void
+     */
+    public function test_select_filters_with_options_of_the_form(): void {
+        $choice = new choice_filter('choice', 'table.choice', ['a' => 'A']);
+        $choice->init();
+        $this->filtercollection->add_filter($choice);
+
+        $this->assertTrue($this->filtercollection->apply_filter('choice', 'added by the form'));
+        $this->assertFalse($this->filtercollection->apply_filter('choice', ['a']));
     }
 
     /**

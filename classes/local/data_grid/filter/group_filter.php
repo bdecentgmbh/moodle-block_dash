@@ -109,4 +109,14 @@ class group_filter extends select_filter {
 
         return [$sql, $params];
     }
+
+    /**
+     * Whether a viewer may filter by this value: only by the offered options, which hold what the viewer may see.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return $this->is_offered_value($value);
+    }
 }

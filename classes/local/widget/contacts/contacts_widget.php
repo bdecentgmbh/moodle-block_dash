@@ -192,16 +192,22 @@ class contacts_widget extends abstract_widget {
         $interests = \core_tag_tag::get_item_tags_array('core', 'user', $userid);
         $intereststatus = get_config('block_dash', 'suggestinterests');
 
+        $suggestions = [];
         if (!empty($interests) && $intereststatus) {
-            [$insql, $inparams] = $DB->get_in_or_equal($interests, SQL_PARAMS_NAMED, 'tg');
+            [$insql, $inparams] = $DB->get_in_or_equal(array_keys($interests), SQL_PARAMS_NAMED, 'tg');
 
-            $sql = "SELECT ti.*, tg.name, tg.rawname FROM {tag_instance} ti
-            JOIN {tag} tg ON tg.id = ti.tagid
-            WHERE ti.itemid <> :userid AND ti.itemtype = :itemtype AND ti.tagid IN ( SELECT id FROM {tag} t WHERE t.name $insql )";
-            $lists = $DB->get_records_sql($sql, $inparams + ['userid' => $userid, 'itemtype' => 'user']);
+            $lists = $this->get_suggestion_rows(
+                'ti.id, ti.itemid, tg.name',
+                "{tag_instance} ti
+                JOIN {tag} tg ON tg.id = ti.tagid
+                WHERE ti.itemid <> :userid AND ti.component = :component AND ti.itemtype = :itemtype AND ti.tagid $insql",
+                'ti.itemid',
+                $inparams + ['userid' => $userid, 'component' => 'core', 'itemtype' => 'user'],
+                $suggestions,
+                (int) $intereststatus
+            );
         }
 
-        $suggestions = [];
         if (isset($lists) && !empty($lists)) {
             $i = 0;
             foreach ($lists as $list) {
@@ -229,10 +235,16 @@ class contacts_widget extends abstract_widget {
         $cohortstatus = get_config('block_dash', 'suggestcohort');
         if (!empty($cohorts) && $cohortstatus) {
             [$insql, $inparams] = $DB->get_in_or_equal($cohorts, SQL_PARAMS_NAMED, 'ch');
-            $sql = "SELECT cm.*, ch.name FROM {cohort_members} cm
-                    JOIN {cohort} ch ON ch.id = cm.cohortid
-                    WHERE cm.userid <> :userid AND cm.cohortid $insql";
-            $members = $DB->get_records_sql($sql, $inparams + ['userid' => $userid]);
+            $members = $this->get_suggestion_rows(
+                'cm.id, cm.userid, ch.name',
+                "{cohort_members} cm
+                JOIN {cohort} ch ON ch.id = cm.cohortid
+                WHERE cm.userid <> :userid AND cm.cohortid $insql",
+                'cm.userid',
+                $inparams + ['userid' => $userid],
+                $suggestions,
+                (int) $cohortstatus
+            );
         }
         if (isset($members) && !empty($members)) {
             $i = 0;
@@ -255,17 +267,30 @@ class contacts_widget extends abstract_widget {
             }
         }
 
-        // Groups suggestion.
-        $sql = 'SELECT *, gm.id FROM {groups_members} gm
-        JOIN {groups} g ON g.id = gm.groupid
-        JOIN {user} u ON u.id = gm.userid
-        WHERE gm.userid != :userid AND g.id IN (
-            SELECT groupid FROM {groups_members} WHERE userid = :currentuserid
-        )';
-        $groups = $DB->get_records_sql($sql, ['userid' => $userid, 'currentuserid' => $userid]);
+        // Groups suggestion, from groups whose members may see each other.
         $groupstatus = get_config('block_dash', 'suggestgroups');
+        $groups = [];
+        if ($groupstatus) {
+            [$visibilitysql, $visibilityparams] = $DB->get_in_or_equal(
+                [GROUPS_VISIBILITY_ALL, GROUPS_VISIBILITY_MEMBERS],
+                SQL_PARAMS_NAMED,
+                'gv'
+            );
+            $groups = $this->get_suggestion_rows(
+                'gm.id, gm.userid, g.name',
+                "{groups_members} gm
+                JOIN {groups} g ON g.id = gm.groupid
+                WHERE gm.userid <> :userid AND g.visibility $visibilitysql AND g.id IN (
+                    SELECT groupid FROM {groups_members} WHERE userid = :currentuserid
+                )",
+                'gm.userid',
+                $visibilityparams + ['userid' => $userid, 'currentuserid' => $userid],
+                $suggestions,
+                (int) $groupstatus
+            );
+        }
         $i = 0;
-        if (!empty($groups) && $groupstatus) {
+        if (!empty($groups)) {
             foreach ($groups as $group) {
                 $suggestiontext = get_string('suggestion:groups', 'block_dash', ['group' => $group->name]);
                 if (in_array($group->userid, array_keys($suggestions))) {
@@ -310,6 +335,52 @@ class contacts_widget extends abstract_widget {
         });
         $this->data['suggestions'] = array_values($suggestions);
         $this->data['currentuser'] = $userid;
+    }
+
+    /**
+     * Returns the rows that relate other users to the current user, for the users already suggested and for at most
+     * $limit more.
+     *
+     * Each row has an id, the related user's id and the name of what relates them, such as a cohort.
+     *
+     * @param string $fields Fields to select.
+     * @param string $from Tables and WHERE conditions of the rows.
+     * @param string $userfield Field of the related user's id.
+     * @param array $params
+     * @param array $suggested Users suggested so far, keyed by id.
+     * @param int $limit
+     * @return array
+     */
+    protected function get_suggestion_rows(
+        string $fields,
+        string $from,
+        string $userfield,
+        array $params,
+        array $suggested,
+        int $limit
+    ): array {
+        global $DB;
+
+        $userids = array_keys($suggested);
+        $newsql = '';
+        $newparams = [];
+        if ($userids) {
+            [$newsql, $newparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'sgn', false);
+            $newsql = "AND $userfield $newsql";
+        }
+        $newusers = $DB->get_records_sql(
+            "SELECT DISTINCT $userfield AS userid FROM $from $newsql ORDER BY $userfield",
+            $params + $newparams,
+            0,
+            $limit
+        );
+
+        $userids = array_merge($userids, array_keys($newusers));
+        if (!$userids) {
+            return [];
+        }
+        [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'sgu');
+        return $DB->get_records_sql("SELECT $fields FROM $from AND $userfield $insql ORDER BY $userfield", $params + $inparams);
     }
 
     /**

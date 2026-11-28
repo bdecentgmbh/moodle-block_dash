@@ -27,6 +27,7 @@ namespace block_dash\output;
 use block_dash\local\data_source\abstract_data_source;
 use block_dash\local\data_source\data_source_interface;
 use Mustache_Engine;
+
 /**
  * Class renderer.
  *
@@ -93,7 +94,8 @@ class renderer extends \plugin_renderer_base {
                 $helpers['flex_icon'] = [$flexhelper, 'flex_icon'];
             }
 
-            if ($CFG->branch >= 502) { // Moodle 5.2+.
+            // Moodle 5.2+.
+            if ($CFG->branch >= 502) {
                 $this->mustache = new \core\output\mustache_engine([
                     'cache' => $cachedir,
                     'escape' => 's',

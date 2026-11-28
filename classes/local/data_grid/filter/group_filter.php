@@ -26,6 +26,7 @@ namespace block_dash\local\data_grid\filter;
 
 use coding_exception;
 use context;
+
 /**
  * Filter by groups the user has access to.
  *

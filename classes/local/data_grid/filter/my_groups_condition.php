@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\filter;
+
 /**
  * Limits data to logged in user's groups.
  *

@@ -26,6 +26,7 @@ namespace block_dash\output;
 
 use renderer_base;
 use stdClass;
+
 /**
  * Display query info to admin for better debugging and troubleshooting.
  *

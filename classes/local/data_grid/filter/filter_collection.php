@@ -26,6 +26,7 @@ namespace block_dash\local\data_grid\filter;
 
 use moodleform;
 use MoodleQuickForm;
+
 /**
  * Container for a collection of filters.
  *

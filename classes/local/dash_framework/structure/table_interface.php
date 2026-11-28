@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\dash_framework\structure;
+
 /**
  * Class abstract_data_source.
  *

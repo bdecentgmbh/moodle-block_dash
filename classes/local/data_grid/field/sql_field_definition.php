@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field;
+
 /**
  * Class sql_field_definition.
  *

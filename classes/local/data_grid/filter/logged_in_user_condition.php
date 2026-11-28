@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\filter;
+
 /**
  * Class logged_in_user_condition.
  *

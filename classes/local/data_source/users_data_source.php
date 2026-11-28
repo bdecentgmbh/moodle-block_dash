@@ -46,6 +46,7 @@ use block_dash\local\data_grid\filter\bool_filter;
 use block_dash\local\data_grid\field\attribute\user_privacy_attribute;
 use coding_exception;
 use context;
+
 /**
  * Class users_data_source.
  *

@@ -39,10 +39,9 @@ class block_dash_featuresform extends \moodleform {
      * @return void
      */
     public function definition() {
-        // @codingStandardsIgnoreStart
+        // This form isn't a block class, but the code checker takes it for one: it has no block whose page it could use.
+        // phpcs:disable moodle.PHP.ForbiddenGlobalUse.BadGlobal
         global $PAGE;
-        // Ignore the phplint due to block class not allowed to include the PAGE global variable.
-        // @codingStandardsIgnoreEnd
 
         $mform = $this->_form;
 
@@ -50,9 +49,7 @@ class block_dash_featuresform extends \moodleform {
         $mform->updateAttributes(['id' => 'dash-configuration']);
 
         $block = $this->_customdata['block'] ?? '';
-        // @codingStandardsIgnoreStart
-        // Ignore the phplint due to block class not allowed to include the PAGE global variable.
         \block_dash_edit_form::dash_features_list($mform, $block, $PAGE);
-        // @codingStandardsIgnoreEnd
+        // phpcs:enable
     }
 }

@@ -164,10 +164,7 @@ class block_builder {
                 $text .= $renderer->render(new query_debug($sql, $params));
             }
         } else {
-            // @codingStandardsIgnoreStart
-            // Ignore the phplint due to block class not allowed to include the PAGE global variable.
             if ($this->blockinstance->page->user_is_editing()) {
-                // @codingStandardsIgnoreEnd
                 require_once($CFG->dirroot . '/blocks/edit_form.php');
                 require_once($CFG->dirroot . '/blocks/dash/edit_form.php');
 

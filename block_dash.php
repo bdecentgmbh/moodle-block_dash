@@ -641,7 +641,8 @@ class block_dash extends block_base {
                 }
             }
             return true; // All conditions are met.
-        } else if ($operator == 1) { // Any condition must be met.
+        } else if ($operator == 1) {
+            // Any condition must be met.
             foreach ($conditions as $condition) {
                 if (!empty($condition)) {
                     return true; // Return true as soon as one condition is met.

@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\filter;
+
 /**
  * Simple yes or no filter.
  *

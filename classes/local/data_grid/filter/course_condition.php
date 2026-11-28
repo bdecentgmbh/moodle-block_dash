@@ -26,6 +26,7 @@ namespace block_dash\local\data_grid\filter;
 
 use moodleform;
 use MoodleQuickForm;
+
 /**
  * Filters results to current course only.
  *

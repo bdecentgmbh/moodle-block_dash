@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field\attribute;
+
 /**
  * Designates the field definition as a context (related context ID of object).
  *

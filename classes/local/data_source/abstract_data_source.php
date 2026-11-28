@@ -212,6 +212,7 @@ abstract class abstract_data_source implements data_source_interface, \templatab
             }
 
             $this->query = $count ? $this->get_count_query_template() : $this->get_query_template();
+            $this->query->set_timeout($this->get_statement_timeout());
 
             if (count($this->get_available_fields()) == 0) {
                 throw new \moodle_exception('Cannot build empty query in data source.');
@@ -830,6 +831,18 @@ abstract class abstract_data_source implements data_source_interface, \templatab
      */
     public function get_max_limit() {
         return $this->get_preferences('maxlimit');
+    }
+
+    /**
+     * Seconds a single query of this data source may take, 0 for no limit.
+     *
+     * Data sources whose queries are written by site users, such as the custom data sources of local_dash, limit them
+     * so that a slow query can't hold the database.
+     *
+     * @return int
+     */
+    public function get_statement_timeout(): int {
+        return 0;
     }
 
     /**

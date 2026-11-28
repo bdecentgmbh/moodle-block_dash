@@ -848,6 +848,7 @@ $string['querytemplate'] = 'Query template';
 $string['querytemplate_help'] = 'This query will be used to';
 $string['querytemplateinstructions'] = 'Placeholders: <ul><li><b>%%SELECT%%</b> - Replaced with all selects based on field definitions. Do not include your own selects!</li><li><b>%%WHERE%%</b> - Replaced with clauses generated from filters. You can safely add more clauses by appending AND after %%WHERE%%</li><li><b>%%GROUPBY%%</b> - Replaced with grouping field(s) depending on data source</li><li><b>%%ORDERBY%%</b> - Replaced with default sort or user selected sort (clicking the column heading in a table for example)</li></ul>';
 $string['querytemplatetip'] = 'Tip: Press Ctrl + Space to show intellisense / autocomplete when typing your query.';
+$string['querytimeout'] = 'The data of this block took longer than {$a} seconds to load and was stopped. Ask the administrator to make its data source faster, or to show fewer rows.';
 $string['readymatewidgets'] = 'Ready to use widgets';
 $string['readymatewidgets_help'] = 'Use the bellow widgets, widgets are easy to use, there is no need to setup additional configurations.';
 $string['recentcoursename'] = 'Recent course';

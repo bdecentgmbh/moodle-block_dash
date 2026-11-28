@@ -66,7 +66,7 @@ $bbdownload->get_configuration()
 $bbdownloadsource = $bbdownload->get_configuration()->get_data_source();
 $bbdownloadsource->set_data_pagination(); // Set before data method to apply filters first.
 // All rows, not only the current page, but no more than the block shows at most.
-$bbdownloadsource->get_query()->limitfrom(0)->limitnum((int) $bbdownloadsource->get_preferences('maxlimit'));
+$bbdownloadsource->get_query()->limitfrom(0)->limitnum((int) $bbdownloadsource->get_max_limit());
 
 // Fetch the list of fields to show. List the fields as headers and columns.
 $headers = [];

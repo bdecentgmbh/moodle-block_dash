@@ -325,6 +325,9 @@ class block_dash extends block_base {
             if ($css = $this->get_extra_css()) {
                 $this->content->text .= $css;
             }
+        } catch (\block_dash\local\dash_framework\query_builder\exception\query_timeout_exception $e) {
+            $this->content->text = $OUTPUT->notification($e->getMessage(), 'error');
+            debugging($e->debuginfo, DEBUG_DEVELOPER);
         } catch (\Exception $e) {
             // Details are for developers only; they can contain server paths and query fragments.
             $this->content->text = $OUTPUT->notification(get_string('databaseerror', 'block_dash'), 'error');

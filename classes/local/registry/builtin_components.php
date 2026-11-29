@@ -47,7 +47,7 @@ final class builtin_components {
         $hook->add_attribute(
             'button',
             attribute\button_attribute::class,
-            ['label' => 'langstring', 'label_field' => 'field', 'customurl' => 'text']
+            ['label' => 'langstring', 'label_field' => 'field', 'customurl' => 'text', 'aria-label' => 'field']
         );
         $hook->add_attribute('category_image_url', attribute\category_image_url_attribute::class);
         $hook->add_attribute('category_recent_course', attribute\category_recent_course_attribute::class);

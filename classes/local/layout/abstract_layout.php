@@ -645,8 +645,9 @@ abstract class abstract_layout implements layout_interface, \templatable {
             'data' => null,
             'uniqueid' => uniqid(),
             'is_totara' => block_dash_is_totara(),
-            'bootstrap3' => get_config('block_dash', 'bootstrap_version') == 3,
-            'bootstrap4' => get_config('block_dash', 'bootstrap_version') == 4,
+            // Totara has Bootstrap 3, Moodle Bootstrap 4 or 5 (whose classes Moodle 4.5 also knows).
+            'bootstrap3' => block_dash_is_totara(),
+            'bootstrap4' => !block_dash_is_totara(),
             'noresult' => (isset($config->emptystate))
                 ? format_text($config->emptystate['text'], FORMAT_HTML, ['noclean' => true]) : $noresulttxt,
             'datatoggle' => ($CFG->branch >= 500) ? 'data-bs-toggle' : 'data-toggle',

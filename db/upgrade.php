@@ -110,5 +110,12 @@ function xmldb_block_dash_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112905, 'block', 'dash');
     }
 
+    if ($oldversion < 2026112907) {
+        // The version of Bootstrap follows the platform now: Bootstrap 3 on Totara, 4 or 5 on Moodle.
+        unset_config('bootstrap_version', 'block_dash');
+
+        upgrade_plugin_savepoint(true, 2026112907, 'block', 'dash');
+    }
+
     return true;
 }

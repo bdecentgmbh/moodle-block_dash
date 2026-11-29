@@ -2837,3 +2837,23 @@ tr.dash-details-expanded {
     /* The picker's arrows point the other way, not the icons of a preview. */
     transform: scaleX(-1);
 }
+
+/* Widgets showing the user's own situation at a glance. */
+.dash-glance .dash-glance-progress {
+    height: .5rem;
+}
+
+.dash-glance .dash-glance-figure {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dash-glance .dash-glance-grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dash-glance .dash-glance-item + .dash-glance-item {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}

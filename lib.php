@@ -141,7 +141,36 @@ function block_dash_register_widget() {
             'identifier' => groups_widget::class,
             'help' => 'widget:mygroups',
         ],
-
+        [
+            'name' => get_string('widget:continuelearning', 'block_dash'),
+            'identifier' => \block_dash\local\widget\continuelearning\continuelearning_widget::class,
+            'help' => 'widget:continuelearning',
+        ],
+        [
+            'name' => get_string('widget:courseprogress', 'block_dash'),
+            'identifier' => \block_dash\local\widget\courseprogress\courseprogress_widget::class,
+            'help' => 'widget:courseprogress',
+        ],
+        [
+            'name' => get_string('widget:duesoon', 'block_dash'),
+            'identifier' => \block_dash\local\widget\duesoon\duesoon_widget::class,
+            'help' => 'widget:duesoon',
+        ],
+        [
+            'name' => get_string('widget:courseteam', 'block_dash'),
+            'identifier' => \block_dash\local\widget\courseteam\courseteam_widget::class,
+            'help' => 'widget:courseteam',
+        ],
+        [
+            'name' => get_string('widget:announcements', 'block_dash'),
+            'identifier' => \block_dash\local\widget\announcements\announcements_widget::class,
+            'help' => 'widget:announcements',
+        ],
+        [
+            'name' => get_string('widget:tograde', 'block_dash'),
+            'identifier' => \block_dash\local\widget\tograde\tograde_widget::class,
+            'help' => 'widget:tograde',
+        ],
     ];
 }
 

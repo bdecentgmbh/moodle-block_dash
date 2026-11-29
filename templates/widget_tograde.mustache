@@ -1,0 +1,73 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_tograde
+
+    Submissions and attempts waiting for the user to grade them, by course and activity.
+
+    Context variables required for this template:
+    * data - Null or empty when nothing waits, then noresult is shown.
+    * noresult - HTML shown when nothing waits, empty for users who grade nowhere.
+
+    Example context (json):
+    {
+        "data": {
+            "courses": [{
+                "id": 2,
+                "name": "Introduction to statistics",
+                "url": "https://example.com/course/view.php?id=2",
+                "waiting": 5,
+                "activities": [{
+                    "id": 4,
+                    "name": "Essay 1",
+                    "url": "https://example.com/mod/assign/view.php?id=4",
+                    "iconurl": "https://example.com/theme/image.php/boost/assign/1/monologo",
+                    "modname": "Assignment",
+                    "waiting": 5,
+                    "gradingurl": "https://example.com/mod/assign/view.php?id=4&action=grading"
+                }]
+            }],
+            "oldest": "Oldest waiting: 3 days"
+        },
+        "noresult": "<p>Nothing is waiting to be graded.</p>"
+    }
+}}
+<div class="dash-glance dash-glance-tograde">
+    {{#data}}
+        {{#courses}}
+            <div class="mb-3">
+                <div class="d-flex align-items-center mb-1">
+                    <a href="{{url}}" class="dash-glance-grow fw-bold font-weight-bold">{{{name}}}</a>
+                    <span class="badge rounded-pill badge-pill bg-danger text-white ms-2 ml-2">{{waiting}}</span>
+                </div>
+                <ul class="list-unstyled mb-0">
+                    {{#activities}}
+                        <li class="dash-glance-item d-flex align-items-center py-1">
+                            <img src="{{iconurl}}" class="icon activityicon me-2 mr-2" alt="{{modname}}" title="{{modname}}">
+                            <a href="{{gradingurl}}" class="dash-glance-grow">{{{name}}}</a>
+                            <span class="small text-muted text-nowrap ms-2 ml-2">{{#str}} widget:tograde:waiting, block_dash, {{waiting}} {{/str}}</span>
+                        </li>
+                    {{/activities}}
+                </ul>
+            </div>
+        {{/courses}}
+        <p class="small text-muted mb-0">{{oldest}}</p>
+    {{/data}}
+    {{^data}}
+        {{{noresult}}}
+    {{/data}}
+</div>

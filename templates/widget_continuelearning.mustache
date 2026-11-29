@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_continuelearning
+
+    The course the user accessed last, their progress there and the next activity to do.
+
+    Context variables required for this template:
+    * data - Null or empty when there is nothing to continue, then noresult is shown.
+    * noresult - HTML shown when there is nothing to continue.
+
+    Example context (json):
+    {
+        "data": {
+            "greeting": "Good morning, Mara",
+            "coursename": "Introduction to statistics",
+            "courseurl": "https://example.com/course/view.php?id=2",
+            "continueurl": "https://example.com/mod/page/view.php?id=7",
+            "progress": {"done": 3, "total": 8, "percent": 37, "summary": "3 of 8 activities done"},
+            "next": {
+                "name": "Reading: averages",
+                "url": "https://example.com/mod/page/view.php?id=7",
+                "iconurl": "https://example.com/theme/image.php/boost/page/1/monologo",
+                "modname": "Page"
+            },
+            "lastvisited": "Last visited: Quiz 1, 2 days ago"
+        },
+        "noresult": "<p>There is nothing to continue right now.</p>"
+    }
+}}
+<div class="dash-glance dash-glance-continuelearning">
+    {{#data}}
+        <h4 class="h5 mb-3">{{{greeting}}}</h4>
+        <div class="card">
+            <div class="card-body">
+                <h5 class="h6 mb-2"><a href="{{courseurl}}">{{{coursename}}}</a></h5>
+                {{#progress}}
+                    <div class="progress dash-glance-progress mb-1">
+                        <div class="progress-bar" role="progressbar" style="width: {{percent}}%"
+                            aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100" aria-label="{{summary}}"></div>
+                    </div>
+                    <p class="small text-muted mb-3">{{summary}}</p>
+                {{/progress}}
+                {{#next}}
+                    <p class="d-flex align-items-center mb-3">
+                        <span class="small text-uppercase text-muted me-2 mr-2">{{#str}} widget:continuelearning:next, block_dash {{/str}}</span>
+                        <img src="{{iconurl}}" class="icon activityicon me-1 mr-1" alt="{{modname}}" title="{{modname}}">
+                        <span>{{{name}}}</span>
+                    </p>
+                {{/next}}
+                <a href="{{continueurl}}" class="btn btn-primary">{{#str}} widget:continuelearning:continue, block_dash {{/str}}</a>
+                {{#lastvisited}}
+                    <p class="small text-muted mt-3 mb-0">{{{lastvisited}}}</p>
+                {{/lastvisited}}
+            </div>
+        </div>
+    {{/data}}
+    {{^data}}
+        {{{noresult}}}
+    {{/data}}
+</div>

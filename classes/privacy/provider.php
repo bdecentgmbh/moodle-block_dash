@@ -80,7 +80,7 @@ class provider implements
      */
     public static function get_users_in_context(userlist $userlist) {
         if ($userlist->get_context() instanceof \context_system) {
-            $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {block_dash_gallery}', []);
+            $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {block_dash_gallery} WHERE usermodified > 0', []);
         }
     }
 

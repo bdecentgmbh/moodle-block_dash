@@ -948,7 +948,6 @@ $string['pluginname_desc'] = 'Shows data from the site, such as courses, users o
 $string['positioning_path'] = 'On the path';
 $string['positioning_zones'] = 'In zones';
 $string['prerequisitesfilter'] = 'Prerequisites Filter';
-$string['privacy:metadata'] = 'The Dash block shows information that other parts of Moodle store, and stores no personal data itself.';
 $string['privacy:metadata:gallery'] = 'Ready-made Dash setups saved on the site, and the settings of setups shipped by plugins.';
 $string['privacy:metadata:gallery:timemodified'] = 'When the item was last changed.';
 $string['privacy:metadata:gallery:usermodified'] = 'The user who last changed the item.';

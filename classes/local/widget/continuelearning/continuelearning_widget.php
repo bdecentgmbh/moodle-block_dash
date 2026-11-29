@@ -76,7 +76,7 @@ class continuelearning_widget extends glance_widget {
     }
 
     /**
-     * The course the user accessed last of those they are enrolled in and can access.
+     * The course the user accessed last of those they are enrolled in and can access, else a course to start.
      *
      * @param int $userid
      * @return \stdClass|null Course, with the time of the access as lastaccess.
@@ -93,19 +93,64 @@ class continuelearning_widget extends glance_widget {
             0,
             self::RECENT_COURSES
         );
-        if (!$accesses) {
-            return null;
-        }
-
-        $courses = enrol_get_my_courses(['enablecompletion', 'startdate', 'enddate'], null, 0, array_keys($accesses));
-        foreach ($accesses as $courseid => $access) {
-            if (isset($courses[$courseid]) && can_access_course($courses[$courseid], null, '', true)) {
-                $course = get_course($courseid);
-                $course->lastaccess = $access->timeaccess;
-                return $course;
+        if ($accesses) {
+            $courses = enrol_get_my_courses(['enablecompletion', 'startdate', 'enddate'], null, 0, array_keys($accesses));
+            foreach ($accesses as $courseid => $access) {
+                if (isset($courses[$courseid]) && can_access_course($courses[$courseid], null, '', true)) {
+                    $course = get_course($courseid);
+                    $course->lastaccess = $access->timeaccess;
+                    return $course;
+                }
             }
         }
-        return null;
+        return self::get_course_to_start($userid);
+    }
+
+    /**
+     * For users who haven't opened any of their courses yet: the unfinished course that has started, where they did
+     * something last, else the one that started last.
+     *
+     * @param int $userid
+     * @return \stdClass|null Course, with lastaccess 0.
+     */
+    public static function get_course_to_start(int $userid): ?\stdClass {
+        global $DB;
+
+        $courses = enrol_get_my_courses(['enablecompletion', 'startdate', 'enddate']);
+        $now = time();
+        $courses = array_filter($courses, fn($course) => $course->id != SITEID && $course->startdate <= $now
+            && can_access_course($course, null, '', true));
+        if (!$courses) {
+            return null;
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($courses), SQL_PARAMS_NAMED);
+        $params['userid'] = $userid;
+        $completed = $DB->get_records_select_menu(
+            'course_completions',
+            "userid = :userid AND course $insql AND timecompleted IS NOT NULL",
+            $params,
+            '',
+            'course, timecompleted'
+        );
+        $lastdone = $DB->get_records_sql_menu(
+            "SELECT cm.course, MAX(cmc.timemodified)
+               FROM {course_modules_completion} cmc
+               JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
+              WHERE cmc.userid = :userid AND cm.course $insql
+           GROUP BY cm.course",
+            $params
+        );
+        $courses = array_filter($courses, fn($course) => !isset($completed[$course->id]));
+        if (!$courses) {
+            return null;
+        }
+        usort(
+            $courses,
+            fn($a, $b) => [$lastdone[$b->id] ?? 0, $b->startdate, $b->id] <=> [$lastdone[$a->id] ?? 0, $a->startdate, $a->id]
+        );
+        $course = get_course(reset($courses)->id);
+        $course->lastaccess = 0;
+        return $course;
     }
 
     /**
@@ -163,6 +208,8 @@ class continuelearning_widget extends glance_widget {
             'coursename' => format_string($course->fullname, true, ['context' => $context]),
             'courseurl' => $courseurl->out(false),
             'continueurl' => $courseurl->out(false),
+            // A course the user hasn't opened yet is started, one they have is continued.
+            'buttonlabel' => get_string('widget:continuelearning:' . ($course->lastaccess ? 'continue' : 'start'), 'block_dash'),
         ];
 
         $progress = self::get_completion_progress($course, $USER->id);

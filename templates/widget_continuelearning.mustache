@@ -30,6 +30,7 @@
             "coursename": "Introduction to statistics",
             "courseurl": "https://example.com/course/view.php?id=2",
             "continueurl": "https://example.com/mod/page/view.php?id=7",
+            "buttonlabel": "Continue",
             "progress": {"done": 3, "total": 8, "percent": 37, "summary": "3 of 8 activities done"},
             "next": {
                 "name": "Reading: averages",
@@ -62,7 +63,7 @@
                         <span>{{{name}}}</span>
                     </p>
                 {{/next}}
-                <a href="{{continueurl}}" class="btn btn-primary">{{#str}} widget:continuelearning:continue, block_dash {{/str}}</a>
+                <a href="{{continueurl}}" class="btn btn-primary">{{buttonlabel}}</a>
                 {{#lastvisited}}
                     <p class="small text-muted mt-3 mb-0">{{{lastvisited}}}</p>
                 {{/lastvisited}}

@@ -90,6 +90,29 @@ final class glance_widgets_test extends \advanced_testcase {
     }
 
     /**
+     * A Dash block of a widget, on a page of the context, as the current user sees it.
+     *
+     * @param string $widget Class of the widget.
+     * @param \context $context Context of the page, a course or the system.
+     * @param array $config Further config of the block.
+     * @return \block_base
+     */
+    private function create_block_of(string $widget, \context $context, array $config = []): \block_base {
+        global $DB;
+
+        $block = $this->getDataGenerator()->get_plugin_generator('block_dash')->create_dash_block([
+            'parentcontextid' => $context->id,
+            'pagetypepattern' => $context->contextlevel == CONTEXT_COURSE ? 'course-view-*' : 'my-index',
+            'configdata' => (object) (['data_source_idnumber' => $widget, 'preferences' => []] + $config),
+        ]);
+        $page = new \moodle_page();
+        $page->set_context($context);
+        $page->set_pagetype($context->contextlevel == CONTEXT_COURSE ? 'course-view-topics' : 'my-index');
+        $page->set_url(new \moodle_url('/'));
+        return block_instance('dash', $DB->get_record('block_instances', ['id' => $block->instance->id]), $page);
+    }
+
+    /**
      * The widgets are registered, and each is a gallery item that can be used.
      */
     public function test_registered_and_in_gallery(): void {
@@ -220,6 +243,7 @@ final class glance_widgets_test extends \advanced_testcase {
         $this->assertStringContainsString('mod/page/view.php?id=' . $cms['todo']->cmid, $data['continueurl']);
         $this->assertSame('Last visited: Done, 2 hours ago', $data['lastvisited']);
         $this->assertStringContainsString('Mara', $data['greeting']);
+        $this->assertSame('Continue', $data['buttonlabel']);
 
         // Nothing to continue: a link to the user's courses.
         $other = $this->getDataGenerator()->create_user();
@@ -227,6 +251,36 @@ final class glance_widgets_test extends \advanced_testcase {
         $widget = new continuelearning_widget(\context_user::instance($other->id));
         $this->assertTrue($widget->is_empty());
         $this->assertStringContainsString('/my/courses.php', $widget->get_empty_message());
+    }
+
+    /**
+     * A user who hasn't opened any course yet is offered to start the unfinished course they did something in last,
+     * not one that has not started or that they completed.
+     */
+    public function test_continue_learning_without_access(): void {
+        global $DB;
+
+        [$course, $student, $cms] = $this->create_course_with_activities();
+        $started = $this->getDataGenerator()->create_course(['startdate' => time() - MINSECS]);
+        $future = $this->getDataGenerator()->create_course(['startdate' => time() + 7 * DAYSECS]);
+        $completed = $this->getDataGenerator()->create_course(['startdate' => time() - 2 * DAYSECS]);
+        foreach ([$started, $future, $completed] as $other) {
+            $this->getDataGenerator()->enrol_user($student->id, $other->id, 'student');
+        }
+        $DB->insert_record('course_completions', ['userid' => $student->id, 'course' => $completed->id,
+            'timeenrolled' => time() - 2 * DAYSECS, 'timestarted' => time() - 2 * DAYSECS, 'timecompleted' => time()]);
+        $this->assertSame(0, $DB->count_records('user_lastaccess', ['userid' => $student->id]));
+
+        // The course with the activity the student completed comes first.
+        $this->setUser($student);
+        $data = (new continuelearning_widget(\context_user::instance($student->id)))->build_widget();
+        $this->assertSame($course->fullname, $data['coursename']);
+        $this->assertSame('Start', $data['buttonlabel']);
+        $this->assertSame('To do', $data['next']['name']);
+
+        // Without any completion, the course that started last.
+        $DB->delete_records('course_modules_completion', ['userid' => $student->id]);
+        $this->assertSame($started->id, continuelearning_widget::get_course_to_start($student->id)->id);
     }
 
     /**
@@ -450,6 +504,7 @@ final class glance_widgets_test extends \advanced_testcase {
         $this->assertStringContainsString('action=grading', $data['courses'][0]['activities'][0]['gradingurl']);
         $this->assertStringContainsString('mode=grading', $data['courses'][0]['activities'][1]['gradingurl']);
         $this->assertSame('Oldest waiting: 4 days', $data['oldest']);
+        $this->assertFalse($widget->is_hidden());
 
         // The non-editing teacher grades only their group in the assignment with separate groups.
         $this->setUser($assistant);
@@ -460,11 +515,20 @@ final class glance_widgets_test extends \advanced_testcase {
         // Elsewhere, nothing.
         $widget = new tograde_widget(\context_course::instance($other->id));
         $this->assertTrue($widget->is_empty());
+        $this->assertTrue($widget->is_hidden());
 
         // Students grade nowhere: nothing, not even a message.
         $this->setUser($students[1]);
         $widget = new tograde_widget(\context_user::instance($students[1]->id));
         $this->assertTrue($widget->is_empty());
         $this->assertSame('', $widget->get_empty_message());
+        $this->assertTrue($widget->is_hidden());
+
+        // Hidden from them on the page whatever the block's setting to hide when empty, but not while editing.
+        $block = $this->create_block_of(tograde_widget::class, \context_course::instance($course->id), ['hide_when_empty' => 0]);
+        $this->assertEmpty($block->get_content()->text ?? '');
+        $this->setUser($teacher);
+        $block = $this->create_block_of(tograde_widget::class, \context_course::instance($course->id), ['hide_when_empty' => 0]);
+        $this->assertStringContainsString('Essay', $block->get_content()->text);
     }
 }

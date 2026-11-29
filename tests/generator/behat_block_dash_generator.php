@@ -40,7 +40,7 @@ class behat_block_dash_generator extends behat_generator_base {
                 'singular' => 'dash block',
                 'datagenerator' => 'dash_block',
                 'required' => ['type', 'name'],
-                'switchids' => ['pageid' => 'pageid'],
+                'switchids' => ['pageid' => 'pageid', 'course' => 'courseid'],
             ],
 
             'dash blocks default' => [
@@ -157,9 +157,35 @@ class behat_block_dash_generator extends behat_generator_base {
 
         $config->preferences = $preferences['config_preferences'] ?? [];
 
+        // Preferences of the widget or data source as name=value pairs, such as "daysahead=3, numposts=2".
+        if (!empty($data['preferences'])) {
+            foreach (explode(',', $data['preferences']) as $pair) {
+                [$name, $value] = array_map('trim', explode('=', $pair, 2)) + [1 => ''];
+                $config->preferences[$name] = $value;
+            }
+        }
+        unset($data['preferences']);
+
         if (isset($data['title'])) {
             $config->title = $data['title'];
         }
+        unset($data['title']);
+
+        if (isset($data['hide_when_empty'])) {
+            $config->hide_when_empty = (int) $data['hide_when_empty'];
+        }
+        unset($data['hide_when_empty']);
+
+        // On the pages of a course, in the region of their blocks.
+        if (!empty($data['courseid'])) {
+            $data['parentcontextid'] = context_course::instance($data['courseid'])->id;
+            $data['pagetypepattern'] = 'course-view-*';
+            $data['showinsubcontexts'] = 0;
+            $data['defaultregion'] = $data['region'] ?? 'side-pre';
+        } else if (!empty($data['region'])) {
+            $data['defaultregion'] = $data['region'];
+        }
+        unset($data['courseid'], $data['region']);
 
         $data['configdata'] = $config;
 
@@ -196,6 +222,15 @@ class behat_block_dash_generator extends behat_generator_base {
      * @return string|false
      */
     protected function is_valid_dash_name(string $dashtype, string $name): string|false {
+        // A widget by its class, or by its short name, as "duesoon" for block_dash\local\widget\duesoon\duesoon_widget.
+        if ($dashtype === 'widget') {
+            foreach (array_keys(data_source_factory::get_data_source_form_options('widget')) as $identifier) {
+                if ($identifier === $name || str_ends_with($identifier, '\\' . $name . '_widget')) {
+                    return $identifier;
+                }
+            }
+            return false;
+        }
         $options = \block_dash\local\data_source\data_source_factory::get_data_source_form_options();
         foreach ($options as $optionname => $optionlabel) {
             // A data source in PHP by the end of its class, or a shipped definition of local_dash by its name.

@@ -28,7 +28,8 @@ use html_writer;
 use stdClass;
 
 /**
- * Transforms data to badge or css class.
+ * The field's value as a CSS class, with the prefix option before it; with badgemode, a badge with that class and
+ * text.
  *
  * @package block_dash
  */

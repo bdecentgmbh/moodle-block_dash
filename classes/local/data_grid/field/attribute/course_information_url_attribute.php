@@ -28,7 +28,7 @@ use block_dash\local\data_grid\field\attribute\abstract_field_attribute;
 use moodle_url;
 
 /**
- * Transforms data to formatted course information url.
+ * The URL of a course's information page, from a course id: its dashboard of local_dash, or else its enrolment page.
  *
  * @package block_dash
  */

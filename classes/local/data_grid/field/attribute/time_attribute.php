@@ -25,7 +25,7 @@
 namespace block_dash\local\data_grid\field\attribute;
 
 /**
- * Transforms seconds to format.
+ * A number of seconds as hours, minutes and seconds, such as 01:05:30; nothing for 0 or no number.
  *
  * @package block_dash
  */

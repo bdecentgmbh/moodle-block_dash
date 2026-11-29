@@ -117,5 +117,11 @@ function xmldb_block_dash_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112907, 'block', 'dash');
     }
 
+    if ($oldversion < 2026112908) {
+        // The "Add a block" chooser waits for its hook in Boost Union; its setting goes until it returns.
+        unset_config('replaceaddblock', 'block_dash');
+        upgrade_plugin_savepoint(true, 2026112908, 'block', 'dash');
+    }
+
     return true;
 }

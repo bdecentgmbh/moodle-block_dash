@@ -40,6 +40,13 @@ class data_source_factory implements data_source_factory_interface {
     private static $datasourceregistry;
 
     /**
+     * Identifiers that data sources were registered under before, with the identifier they have now.
+     *
+     * @var array|null
+     */
+    private static $aliases;
+
+    /**
      * Register and return data registry.
      *
      * @return array
@@ -47,11 +54,15 @@ class data_source_factory implements data_source_factory_interface {
     protected static function get_data_source_registry() {
         if (is_null(self::$datasourceregistry)) {
             self::$datasourceregistry = [];
+            self::$aliases = [];
             if ($pluginsfunction = get_plugins_with_function('register_data_sources')) {
                 foreach ($pluginsfunction as $plugintype => $plugins) {
                     foreach ($plugins as $pluginfunction) {
                         foreach ($pluginfunction() as $datasourceinfo) {
                             self::$datasourceregistry[$datasourceinfo['identifier']] = $datasourceinfo;
+                            foreach ($datasourceinfo['aliases'] ?? [] as $alias) {
+                                self::$aliases[$alias] = $datasourceinfo['identifier'];
+                            }
                         }
                     }
                 }
@@ -95,6 +106,16 @@ class data_source_factory implements data_source_factory_interface {
     }
 
     /**
+     * Forget the registered data sources, so that they are registered again when they are needed next.
+     *
+     * For when the data sources that plugins register change, such as when a definition is saved.
+     */
+    public static function reset(): void {
+        self::$datasourceregistry = null;
+        self::$aliases = null;
+    }
+
+    /**
      * Check if data source identifier exists.
      *
      * @param string $identifier
@@ -108,13 +129,21 @@ class data_source_factory implements data_source_factory_interface {
      * The identifier a data source is registered under, also for the name of a class that has since been renamed.
      *
      * Block configurations name their data source, often by its class. Configurations from before a plugin renamed its
-     * classes, as in backups, keep working through the plugin's db/renamedclasses.php.
+     * classes, as in backups, keep working through the plugin's db/renamedclasses.php, and configurations of a data
+     * source that another replaced through the aliases the new one registers.
      *
      * @param string $identifier
      * @return string
      */
     protected static function resolve_identifier($identifier) {
-        if (!is_string($identifier) || isset(self::get_data_source_registry()[$identifier]) || !class_exists($identifier)) {
+        if (!is_string($identifier) || isset(self::get_data_source_registry()[$identifier])) {
+            return $identifier;
+        }
+        // A data source that replaced the one of this identifier, such as a definition replacing a removed class.
+        if (isset(self::$aliases[$identifier]) && isset(self::$datasourceregistry[self::$aliases[$identifier]])) {
+            return self::$aliases[$identifier];
+        }
+        if (!class_exists($identifier)) {
             return $identifier;
         }
         $name = (new \ReflectionClass($identifier))->getName();

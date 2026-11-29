@@ -67,7 +67,7 @@ final class builtin_components {
             attribute\link_attribute::class,
             ['label' => 'langstring', 'label_field' => 'field', 'customurl' => 'text']
         );
-        $hook->add_attribute('linked_data', attribute\linked_data_attribute::class, ['url' => 'url']);
+        $hook->add_attribute('linked_data', attribute\linked_data_attribute::class, ['url' => 'url', 'label_field' => 'field']);
         $hook->add_attribute('linked_icon', attribute\linked_icon_attribute::class, ['icon' => 'pix', 'title' => 'langstring']);
         $hook->add_attribute('moodle_url', attribute\moodle_url_attribute::class, ['url' => 'url']);
         $hook->add_attribute('percent', attribute\percent_attribute::class, ['outof' => 'int']);

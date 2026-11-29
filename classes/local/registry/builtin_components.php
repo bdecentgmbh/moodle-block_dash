@@ -55,6 +55,14 @@ final class builtin_components {
         $hook->add_attribute('context', attribute\context_attribute::class);
         $hook->add_attribute('course_information_url', attribute\course_information_url_attribute::class);
         $hook->add_attribute('date', attribute\date_attribute::class, ['format' => 'langstring']);
+        $hook->add_attribute('formatted_text', attribute\formatted_text_attribute::class, [
+            'format_field' => 'field',
+            'contextlevel' => 'text',
+            'context_field' => 'field',
+            'component' => 'field',
+            'filearea' => 'field',
+            'itemid_field' => 'field',
+        ]);
         $hook->add_attribute('identifier', attribute\identifier_attribute::class);
         $hook->add_attribute(
             'image',

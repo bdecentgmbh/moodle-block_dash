@@ -21,6 +21,7 @@ use block_dash\local\dash_framework\structure\table;
 use block_dash\local\data_grid\field\attribute\bool_attribute;
 use block_dash\local\data_grid\field\attribute\customfield_select_attribute;
 use block_dash\local\data_grid\field\attribute\date_attribute;
+use block_dash\local\data_grid\filter\bool_filter;
 use block_dash\local\data_grid\filter\customfield_filter;
 use block_dash\local\data_grid\filter\date_filter;
 use block_dash\local\data_grid\filter\filter_collection;
@@ -112,7 +113,7 @@ final class course_customfields_test extends \advanced_testcase {
     }
 
     /**
-     * Select, text and date fields are filters; checkboxes and text areas are not.
+     * Select, text, date and checkbox fields are filters; text areas are not.
      */
     public function test_filters(): void {
         $this->resetAfterTest();
@@ -122,9 +123,10 @@ final class course_customfields_test extends \advanced_testcase {
         (new course_customfields())->add_filters($collection);
 
         $names = array_map(fn($filter) => $filter->get_name(), $collection->get_filters());
-        $this->assertSame(['c_f_level', 'c_f_starts', 'c_f_room'], array_values($names));
+        $this->assertSame(['c_f_level', 'c_f_starts', 'c_f_paid', 'c_f_room'], array_values($names));
         $this->assertInstanceOf(customfield_filter::class, $collection->get_filter('c_f_level'));
         $this->assertInstanceOf(date_filter::class, $collection->get_filter('c_f_starts'));
+        $this->assertInstanceOf(bool_filter::class, $collection->get_filter('c_f_paid'));
         $this->assertInstanceOf(customfield_filter::class, $collection->get_filter('c_f_room'));
     }
 
@@ -168,6 +170,31 @@ final class course_customfields_test extends \advanced_testcase {
         (new course_customfields())->add_filter_joins($builder, null);
         [$sql] = $builder->get_sql_and_params();
         $this->assertStringNotContainsString('customfield_data', $sql);
+    }
+
+    /**
+     * The checkbox filter finds courses that saved no value as the field's default.
+     */
+    public function test_checkbox_filter(): void {
+        $this->resetAfterTest();
+        $this->create_fields();
+        $paid = $this->getDataGenerator()->create_course(['customfield_paid' => 1]);
+        $free = $this->getDataGenerator()->create_course(['customfield_paid' => 0]);
+
+        $collection = new filter_collection('test', \context_system::instance());
+        (new course_customfields())->add_filters($collection);
+        $select = $collection->get_filter('c_f_paid')->get_select();
+        $query = function (int $value) use ($select): array {
+            $builder = (new builder())->select('c.id', 'c_id')->from('course', 'c')
+                ->where_raw("c.id <> :siteid AND $select = :paid", ['siteid' => SITEID, 'paid' => $value]);
+            (new course_customfields())->add_filter_joins($builder, ['c_f_paid' => ['enabled' => 1]]);
+            return array_map('intval', array_keys($builder->query()));
+        };
+        $this->assertSame([(int) $paid->id], $query(1));
+        $no = $query(0);
+        sort($no);
+        $this->assertCount(2, $no);
+        $this->assertContains((int) $free->id, $no);
     }
 
     /**

@@ -31,6 +31,7 @@ use block_dash\local\dash_framework\structure\table;
 use block_dash\local\data_grid\field\attribute\bool_attribute;
 use block_dash\local\data_grid\field\attribute\customfield_select_attribute;
 use block_dash\local\data_grid\field\attribute\date_attribute;
+use block_dash\local\data_grid\filter\bool_filter;
 use block_dash\local\data_grid\filter\customfield_filter;
 use block_dash\local\data_grid\filter\date_filter;
 use block_dash\local\data_grid\filter\filter_collection_interface;
@@ -148,7 +149,7 @@ class course_customfields {
     /**
      * Add the filters of the custom fields to a filter collection.
      *
-     * Text areas have no filter, and multicategory fields bring their own.
+     * Checkboxes are a yes or no filter. Text areas have no filter, and multicategory fields bring their own.
      *
      * @param filter_collection_interface $collection
      */
@@ -158,6 +159,14 @@ class course_customfields {
             $select = $name . '.value';
             switch ($customfield->get('type')) {
                 case 'checkbox':
+                    // Courses that never saved the field have its default.
+                    $default = $customfield->get_configdata_property('checkbydefault') ? 1 : 0;
+                    $collection->add_filter(new bool_filter(
+                        $name,
+                        "COALESCE($select, '$default')",
+                        $customfield->get_formatted_name()
+                    ));
+                    break;
                 case 'textarea':
                     break;
                 case 'date':

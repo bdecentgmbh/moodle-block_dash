@@ -27,5 +27,5 @@ $plugin->version   = 2026112910;        // The current plugin version (Date: YYY
 $plugin->requires  = 2024100700;        // Requires this Moodle version.
 $plugin->component = 'block_dash';      // Full name of the plugin (used for diagnostics).
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release = '2.7';
+$plugin->release = '3.0';
 $plugin->supported = [405, 503];

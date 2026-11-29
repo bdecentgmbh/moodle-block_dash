@@ -112,7 +112,6 @@ class block_builder {
             'block_instance_id' => $this->blockinstance->instance->id,
             'block_context_id' => $this->blockinstance->context->id,
             'editing' => $editing,
-            'istotara' => block_dash_is_totara(),
             'pagelayout' => $this->blockinstance->page->pagelayout,
             'pagecontext' => $this->blockinstance->page->context->id,
             'collapseaction' => $this->is_collapsible_content_addon(),

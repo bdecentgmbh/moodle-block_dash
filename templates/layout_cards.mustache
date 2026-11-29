@@ -27,49 +27,6 @@
 
     {{$body}}
         <div class="container-fluid p-0">
-            {{#bootstrap3}}
-                <div class="bootstrap3">
-                    <div class="row flex">
-                        {{^data.rows}}
-                            {{#noresult}}{{{noresult}}}{{/noresult}}
-                        {{/data.rows}}
-                        {{#data.rows}}
-                            <div class="col-12 col-sm-{{preferences.columns}} pb-4 flex {{#bgimageurl}}card-background{{/bgimageurl}}"
-                                {{#bgimageurl}} style="background-image:url('{{{bgimageurl}}}');" {{/bgimageurl}} >
-                                <div class="panel panel-default h-100">
-
-                                    {{#imageoverlay}}
-                                        <span class="badge badge-primary text-white card-img-top-overlay py1">{{{imageoverlay}}}</span>
-                                    {{/imageoverlay}}
-                                    {{#imageurl}}
-                                        {{{imageurl}}}
-                                    {{/imageurl}}
-                                    <div class="panel-body">
-                                        {{#subheading}}
-                                            <h6 class="card-title card-title-sub">{{{subheading}}}</h6>
-                                        {{/subheading}}
-                                        <h4 class="panel-title">{{{heading}}}</h4>
-                                        <p>
-                                            <div class="card-body-1">{{{body}}}</div>
-                                            <div class="card-body-2">{{{body2}}}</div>
-                                            <div class="card-body-3">{{{body3}}}</div>
-                                        </p>
-                                        <div class="footer-card">
-                                            {{#footerright}}
-                                                <small class="text-muted float-right card-footer-right">{{{footerright}}}</small>
-                                            {{/footerright}}
-                                            {{#footer}}
-                                                <small class="text-muted float-left card-footer-left">{{{footer}}}</small>
-                                            {{/footer}}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        {{/data.rows}}
-                    </div>
-                </div>
-            {{/bootstrap3}}
-            {{#bootstrap4}}
                 <!-- <div class="row">-->
                     {{#preferences.layout_default}}
 {{#preferences.masonrysearch}}
@@ -285,7 +242,6 @@
                     {{/preferences.layout_masonry}}
 
                 <!-- </div> -->
-            {{/bootstrap4}}
         </div>
     {{/body}}
 {{/ block_dash/layout }}

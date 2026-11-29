@@ -56,8 +56,7 @@ class create_group extends moodleform {
             if (!\block_dash\local\widget\groups\access::can_create_group($course->id)) {
                 continue;
             }
-            $courseelement = (class_exists('\core_course_list_element'))
-            ? new \core_course_list_element($course) : new \course_in_list($course);
+            $courseelement = new \core_course_list_element($course);
             $courselist[$course->id] = $courseelement->get_formatted_fullname();
         }
         $mform->addElement('autocomplete', 'courseid', get_string('course'), $courselist);

@@ -93,7 +93,7 @@ class customfield_filter extends select_filter {
                     $this->add_option($key, $option);
                 }
             }
-        } else if (class_exists('\core_course\customfield\course_handler')) {
+        } else {
             $params['fieldid'] = $this->field->get('id');
 
             $options = $DB->get_records_sql_menu(
@@ -103,13 +103,7 @@ class customfield_filter extends select_filter {
                 $params
             );
             if ($this->field instanceof \customfield_select\field_controller) {
-                if (method_exists($this->field, 'get_options')) {
-                    // Moodle 3.10 and up.
-                    $selectoptions = $this->field->get_options();
-                } else {
-                    // Moodle 3.9 and earlier.
-                    $selectoptions = \customfield_select\field_controller::get_options_array($this->field);
-                }
+                $selectoptions = $this->field->get_options();
                 // Iterate over the configured options so the filter list keeps the order
                 // defined in the custom field, only adding options that are actually used by a course.
                 foreach ($selectoptions as $key => $option) {

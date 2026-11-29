@@ -123,13 +123,12 @@ class groups_widget extends abstract_widget {
             if (empty($coursecontext)) {
                 return null;
             }
-            $conversation = (method_exists('\core_message\api', 'get_conversation_by_area'))
-                ? \core_message\api::get_conversation_by_area(
-                    'core_group',
-                    'groups',
-                    $group->id,
-                    $coursecontext->id
-                ) : '';
+            $conversation = \core_message\api::get_conversation_by_area(
+                'core_group',
+                'groups',
+                $group->id,
+                $coursecontext->id
+            );
 
             // The plain name is for the leave confirmation, which escapes it.
             $group->plainname = format_string($group->name, true, ['context' => $coursecontext, 'escape' => false]);
@@ -188,18 +187,13 @@ class groups_widget extends abstract_widget {
         require_once($CFG->dirroot . '/lib/grouplib.php');
         $groupid = (int) $args->group;
 
-        if (block_dash_is_totara()) {
-            $table = new \block_dash\table\members_totara($context->instanceid);
-            $table->set_filterset($groupid);
-        } else {
-            $filterset = new \block_dash\table\members_filterset('dash-groups-' . $context->id);
-            $group = new \core_table\local\filter\integer_filter('group');
-            $group->add_filter_value($groupid);
-            $filterset->add_filter($group);
+        $filterset = new \block_dash\table\members_filterset('dash-groups-' . $context->id);
+        $group = new \core_table\local\filter\integer_filter('group');
+        $group->add_filter_value($groupid);
+        $filterset->add_filter($group);
 
-            $table = new \block_dash\table\members($context->instanceid);
-            $table->set_filterset($filterset);
-        }
+        $table = new \block_dash\table\members($context->instanceid);
+        $table->set_filterset($filterset);
 
         ob_start();
         echo html_writer::start_div('dash-widget-table');

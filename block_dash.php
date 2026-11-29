@@ -280,14 +280,12 @@ class block_dash extends block_base {
         global $OUTPUT;
 
         // Prevent the jqueryui conflict with bootstrap tooltip.
-        if (class_exists('\core\navigation\views\secondary')) {
-            $this->page->requires->js_init_code(
-                'require(["jquery", "jqueryui"], function($, ui) {
-                    $.widget.bridge("uibutton", $.ui.button);
-                    $.widget.bridge("uitooltip", $.ui.tooltip);
-                });'
-            );
-        }
+        $this->page->requires->js_init_code(
+            'require(["jquery", "jqueryui"], function($, ui) {
+                $.widget.bridge("uibutton", $.ui.button);
+                $.widget.bridge("uitooltip", $.ui.tooltip);
+            });'
+        );
 
         if ($this->content !== null) {
             return $this->content;

@@ -205,7 +205,6 @@ function block_dash_output_fragment_block_preferences_form($args) {
     return $OUTPUT->render_from_template('block_dash/preferences_form', [
         'formhtml' => $formhtml,
         'tabs' => $tabs,
-        'istotara' => block_dash_is_totara(),
     ]);
 }
 
@@ -285,16 +284,6 @@ function block_dash_flatten_array($array, $prefix = '') {
         }
     }
     return $result;
-}
-
-/**
- * Check if system is Totara.
- *
- * @return bool
- */
-function block_dash_is_totara() {
-    global $CFG;
-    return file_exists("$CFG->dirroot/totara");
 }
 
 /**
@@ -447,58 +436,12 @@ function block_dash_output_fragment_loadwidget($args) {
 }
 
 /**
- * Load the table pagination via ajax. withou page refresh.
- *
- * @param stdclass $args
- * @return string
- */
-function block_dash_output_fragment_loadtable($args) {
-    $args = (object) $args;
-    $context = $args->context;
-
-    // The tables that page through this fragment, with the capability each needs in its block.
-    $handlers = [
-        'groups_totara' => null,
-        'members_totara' => 'block/dash:mygroups_viewmembers',
-    ];
-    if (!array_key_exists($args->handler, $handlers)) {
-        throw new invalid_parameter_exception('Unknown table ' . $args->handler . '.');
-    }
-
-    $blockinstance = block_dash_get_block_instance_by_context($context);
-    if ((int) $args->uniqueid !== (int) $blockinstance->id) {
-        throw new invalid_parameter_exception('The table does not belong to this block.');
-    }
-    require_capability('moodle/block:view', $context);
-    if ($handlers[$args->handler] !== null) {
-        require_capability($handlers[$args->handler], $context);
-    }
-
-    $classstr = 'block_dash\table\\' . $args->handler;
-    $table = new $classstr($blockinstance->id);
-    $table->set_filterset(json_decode($args->filter));
-    $table->set_sort_column($args->sort);
-    $table->currentpage = isset($args->page) ? $args->page : 0;
-
-    ob_start();
-    echo html_writer::start_div('dash-widget-table');
-    $table->out(10, true);
-    echo html_writer::end_div();
-    $tablehtml = ob_get_contents();
-    ob_end_clean();
-
-    return $tablehtml;
-}
-
-/**
- * Get the current php version related data collection. Data collection implements PHP arrayAccess class.
- * PHP arrayaccess parameters are changed from 8.1.
+ * A new data collection.
  *
  * @return mixed
  */
 function block_dash_get_data_collection() {
-    return version_compare(phpversion(), '8.1', '<')
-        ? new block_dash\local\data_grid\data\data_collection() : new \block_dash\local\data_grid\data\data_collection_new();
+    return new \block_dash\local\data_grid\data\data_collection();
 }
 
 /**

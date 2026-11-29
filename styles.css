@@ -20,11 +20,6 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
     width: 100%;
     justify-content: left;
 }
-/** Fix fields for totara **/
-.dash-preferences-form #fgroup_id_available_fields .felement > span {
-    display: block;
-}
-
 .block_dash .dash-table th {
     white-space: nowrap;
 }
@@ -83,11 +78,6 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
 
 .block_dash .dash-sort {
     cursor: pointer;
-}
-
-.block_dash .bootstrap3 .row.flex,
-.block_dash .bootstrap3 .col-sm-3.flex {
-    display: flex;
 }
 
 #fgroup_id_available_fields .form-check-inline.fitem {
@@ -479,11 +469,9 @@ body .select2-container {
     margin-bottom: 15px;
     opacity: .4;
 }
-/*totara*/
 .editing .block_dash-info-element .course-info-block .left-block .badge-block ul li {
     margin-right: 15px;
 }
-/*totara*/
 
 .block_dash-info-element .course-info-block .left-block .badge-block ul li.collected {
     opacity: 1;
@@ -872,10 +860,6 @@ h5:before,
     }
 }
 
-.path-totara .dash-widget-table .resettable {
-    display: none;
-}
-
 /*Suggested contact*/
 .block_dash .suggested-contact {
     margin-top: 20px;
@@ -944,16 +928,6 @@ h5:before,
 }
 #page-admin-setting-blocksettingdash #page #page-content #region-main {
     overflow: visible;
-}
-
-.path-totara.used-region-side-pre.used-region-side-post .course-enrol-block
-.add-course-block .form-group select.form-control + span.select2 {
-    max-width: 380px;
-}
-
-.path-totara.used-region-side-pre.used-region-side-post .dash-block-content
-.dash-filters form.filter-form > .form-control:last-child {
-    max-width: none;
 }
 
 .block_dash .dash-container {

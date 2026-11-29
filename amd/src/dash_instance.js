@@ -1,8 +1,8 @@
 define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'core/modal_events',
-    'block_dash/preferences_modal', 'block_dash/datepicker', 'block_dash/select2', 'core/fragment', 'core/templates'],
-    function ($, UI, Log, Ajax, Notification, ModalEvents, PreferencesModal, DatePicker, Select2, Fragment, Templates) {
+    'block_dash/preferences_modal', 'block_dash/datepicker', 'block_dash/select2', 'core/templates'],
+    function ($, UI, Log, Ajax, Notification, ModalEvents, PreferencesModal, DatePicker, Select2, Templates) {
 
-        var DashInstance = function (root, blockInstanceId, blockContextid, editing, istotara, pagelayout,
+        var DashInstance = function (root, blockInstanceId, blockContextid, editing, pagelayout,
             pagecontext, sortDirections = {}, galleryItem = '') {
 
             this.root = $(root);
@@ -13,7 +13,6 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
             this.editing = editing;
             this.sortField = null;
             this.sortDirections = sortDirections || {};
-            this.isTotara = istotara;
             this.pageLayout = pagelayout;
             this.pageContext = pagecontext;
             // Gallery items embedded outside a block region are rendered again from the item and its context.
@@ -185,10 +184,6 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 this.refresh();
             }.bind(this));
 
-            if (this.isTotara) {
-                this.setDynamicTable();
-            }
-
             this.loadAjaxPagination();
         };
 
@@ -305,51 +300,6 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     }
                 });
             }.bind(this));
-        };
-
-        DashInstance.prototype.setDynamicTable = function () {
-
-            $('body').delegate('[data-table-dynamic="true"] thead th a', 'click', function (e) {
-                e.preventDefault();
-                updateTable($(this));
-            });
-
-            $('body').delegate('.modal-body .paging a', 'click', function (e) {
-                e.preventDefault();
-                updateTable($(this));
-            });
-
-            var updateTable = function (element) {
-
-                var table = element.parents('.modal-body').find('table');
-
-                var href = element.attr('href');
-                var params = new URL(href).searchParams;
-                var page = params.get('page');
-                var sortfield = params.get('tsort');
-                if (sortfield == '') {
-                    sortfield = table.data('table-sort');
-                }
-
-                var tablehandler = table.data('table-handler');
-                var filter = table.data('table-filter');
-                var uniqueid = table.data('table-uniqueid');
-                var context = table.data('table-context');
-
-                var data = {
-                    handler: tablehandler,
-                    filter: filter,
-                    uniqueid: uniqueid,
-                    sort: sortfield,
-                    page: page
-                };
-
-                Fragment.loadFragment('block_dash', 'loadtable', context, data).then((html, js) => {
-                    $('.modal-body').html(html);
-                    Templates.runTemplateJS(js);
-                    return html;
-                }).catch(Notification.exception);
-            };
         };
 
         DashInstance.prototype.loadAjaxPagination = function () {

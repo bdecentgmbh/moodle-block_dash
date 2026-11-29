@@ -89,11 +89,6 @@ class renderer extends \plugin_renderer_base {
                 'userdate' => [$userdatehelper, 'transform'],
             ];
 
-            if (block_dash_is_totara()) {
-                $flexhelper = new \core\output\mustache_flex_icon_helper($this);
-                $helpers['flex_icon'] = [$flexhelper, 'flex_icon'];
-            }
-
             // Moodle 5.2+.
             if ($CFG->branch >= 502) {
                 $this->mustache = new \core\output\mustache_engine([
@@ -152,7 +147,7 @@ class renderer extends \plugin_renderer_base {
     }
 
     /**
-     * Compatibility for Totara.
+     * Render the debugging output of a query.
      *
      * @param query_debug $debug
      * @return bool|string

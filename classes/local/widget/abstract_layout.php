@@ -49,10 +49,8 @@ abstract class abstract_layout extends \block_dash\local\layout\abstract_layout 
             'paginator' => '',
             'data' => null,
             'uniqueid' => $this->get_data_source()->get_block_instance()->instance->id,
-            'is_totara' => block_dash_is_totara(),
-            // Totara has Bootstrap 3, Moodle Bootstrap 4 or 5 (whose classes Moodle 4.5 also knows).
-            'bootstrap3' => block_dash_is_totara(),
-            'bootstrap4' => !block_dash_is_totara(),
+            // Templates of themes may still ask for it.
+            'bootstrap4' => true,
             'noresult' => isset($config->emptystate['text'])
                 ? format_text($config->emptystate['text'], FORMAT_HTML, ['noclean' => true]) : $noresulttxt,
             'editing' => $PAGE->user_is_editing(),

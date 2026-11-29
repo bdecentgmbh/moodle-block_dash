@@ -87,6 +87,17 @@ final class register_data_components {
     }
 
     /**
+     * Register a row filter, which drops the rows of a definition's query that the current user may not see.
+     *
+     * @param string $name
+     * @param string $class A subclass of \block_dash\local\row_filter\row_filter.
+     * @param array $options Option names and their types, see registry::OPTION_TYPES.
+     */
+    public function add_row_filter(string $name, string $class, array $options = []): void {
+        $this->registry->add(new entry(registry::ROW_FILTER, $name, $class, $options));
+    }
+
+    /**
      * Register a condition.
      *
      * @param string $name

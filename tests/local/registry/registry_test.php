@@ -202,6 +202,45 @@ final class registry_test extends \advanced_testcase {
     }
 
     /**
+     * Row filters are registered through the hook, created with the options they declare, and must be row filters.
+     */
+    public function test_row_filters(): void {
+        $filter = new class ([]) extends \block_dash\local\row_filter\row_filter {
+            /**
+             * Keep all.
+             *
+             * @param array $rows
+             * @return array
+             */
+            public function filter(array $rows): array {
+                return $rows;
+            }
+        };
+        $class = get_class($filter);
+        $this->redirectHook(register_data_components::class, function (register_data_components $hook) use ($class): void {
+            $hook->add_row_filter('keep_all', $class, ['id_field' => 'field', 'strict' => 'bool']);
+        });
+        $registry = registry::instance();
+        $this->assertArrayHasKey('keep_all', $registry->get_all(registry::ROW_FILTER));
+        $created = $registry->create_row_filter('keep_all', ['id_field' => 'c_id', 'strict' => 1]);
+        $this->assertInstanceOf($class, $created);
+        $this->assertSame('c_id', $created->get_option('id_field'));
+        $this->assertTrue($created->get_option('strict'));
+
+        foreach ([['unknown', []], ['keep_all', ['other' => 1]], ['keep_all', ['id_field' => 'not a name']]] as [$name, $options]) {
+            try {
+                $registry->create_row_filter($name, $options);
+                $this->fail("$name was created.");
+            } catch (\coding_exception $e) {
+                $this->assertNotEmpty($e->getMessage());
+            }
+        }
+
+        $this->expectException(\coding_exception::class);
+        (new registry())->add(new entry(registry::ROW_FILTER, 'not_a_row_filter', date_attribute::class));
+    }
+
+    /**
      * Malformed entries are refused when they are registered.
      */
     public function test_malformed_entries(): void {

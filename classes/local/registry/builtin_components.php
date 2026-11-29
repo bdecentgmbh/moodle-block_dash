@@ -88,6 +88,7 @@ final class builtin_components {
             'itemid_field' => 'field',
             'filename_field' => 'field',
         ]);
+        $hook->add_attribute('row_field', attribute\row_field_attribute::class, ['field' => 'field']);
         $hook->add_attribute('time', attribute\time_attribute::class);
         $hook->add_attribute('user_image_url', attribute\user_image_url_attribute::class);
         $hook->add_attribute(

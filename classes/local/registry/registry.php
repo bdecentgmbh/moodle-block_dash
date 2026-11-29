@@ -33,7 +33,7 @@ use lang_string;
 use moodle_url;
 
 /**
- * The field attributes, filters and conditions of Dash data sources, by name.
+ * The field attributes, filters, conditions, shared tables and row filters of Dash data sources, by name.
  *
  * Data source definitions name the attributes, filters and conditions they use. Only what is registered here can be
  * named, and only with the options it declares, so a definition can't reach arbitrary PHP. block_dash registers its
@@ -56,8 +56,11 @@ final class registry {
     /** Tables whose fields PHP defines, such as the user table with its privacy rules, shared by data sources. */
     public const TABLE = 'table';
 
+    /** @var string A filter that drops rows after the query, by rules of Moodle that SQL can't express. */
+    public const ROW_FILTER = 'row_filter';
+
     /** @var string[] The kinds of entries. */
-    public const KINDS = [self::ATTRIBUTE, self::FILTER, self::CONDITION, self::TABLE];
+    public const KINDS = [self::ATTRIBUTE, self::FILTER, self::CONDITION, self::TABLE, self::ROW_FILTER];
 
     /**
      * Types of options, and what a definition gives for them:
@@ -73,7 +76,9 @@ final class registry {
     private static ?registry $instance = null;
 
     /** @var entry[][] Entries by kind and name. */
-    private array $entries = [self::ATTRIBUTE => [], self::FILTER => [], self::CONDITION => []];
+    private array $entries = [
+        self::ATTRIBUTE => [], self::FILTER => [], self::CONDITION => [], self::TABLE => [], self::ROW_FILTER => [],
+    ];
 
     /**
      * The registry, built on first use in a request.
@@ -115,6 +120,7 @@ final class registry {
             self::FILTER => filter_interface::class,
             self::CONDITION => condition::class,
             self::TABLE => \block_dash\local\dash_framework\structure\table::class,
+            self::ROW_FILTER => \block_dash\local\row_filter\row_filter::class,
         ][$entry->kind];
         if (!is_a($entry->class, $base, true)) {
             throw new coding_exception("{$entry->class} is not a $base, so it can't be the {$entry->kind} {$entry->name}");
@@ -185,6 +191,20 @@ final class registry {
     public function create_table(string $name): \block_dash\local\dash_framework\structure\table {
         $class = $this->get_for_definitions(self::TABLE, $name)->class;
         return new $class();
+    }
+
+    /**
+     * Create a row filter from its name and the options a definition gives.
+     *
+     * @param string $name
+     * @param array $options
+     * @return \block_dash\local\row_filter\row_filter
+     * @throws coding_exception When it isn't registered for definitions, or an option isn't declared, valid or given.
+     */
+    public function create_row_filter(string $name, array $options = []): \block_dash\local\row_filter\row_filter {
+        $entry = $this->get_for_definitions(self::ROW_FILTER, $name);
+        $class = $entry->class;
+        return new $class($this->convert_options($entry, $options));
     }
 
     /**

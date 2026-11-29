@@ -197,7 +197,11 @@ class behat_block_dash_generator extends behat_generator_base {
     protected function is_valid_dash_name(string $dashtype, string $name): string|false {
         $options = \block_dash\local\data_source\data_source_factory::get_data_source_form_options();
         foreach ($options as $optionname => $optionlabel) {
-            if ($dashtype === 'datasource' && str_ends_with($optionname, $name . '_data_source')) {
+            // A data source in PHP by the end of its class, or a shipped definition of local_dash by its name.
+            if (
+                $dashtype === 'datasource'
+                && (str_ends_with($optionname, $name . '_data_source') || $optionname === 'dash:' . $name)
+            ) {
                 return $optionname;
             }
         }

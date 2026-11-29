@@ -38,8 +38,10 @@ class hook_callbacks {
      * @param \theme_boost_union\hook\output\add_block_button $hook
      */
     public static function add_block_button($hook): void {
-        if (get_config('block_dash', 'replaceaddblock')) {
-            $hook->set_html(chooser::render_button($hook->page, $hook->region));
+        // As core's addblockbutton(): only for users who edit the page and may edit its blocks.
+        $page = $hook->page;
+        if (get_config('block_dash', 'replaceaddblock') && $page->user_is_editing() && $page->user_can_edit_blocks()) {
+            $hook->set_html(chooser::render_button($page, $hook->region));
         }
     }
 }

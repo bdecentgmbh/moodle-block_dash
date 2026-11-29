@@ -146,6 +146,19 @@ final class add_block_chooser_test extends \advanced_testcase {
     }
 
     /**
+     * As core's button, Dash's is only for users who edit the page and may edit its blocks.
+     */
+    public function test_button_only_for_editing_users(): void {
+        set_config('replaceaddblock', 1, 'block_dash');
+        $page = $this->get_page();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $hook = $this->get_hook($page);
+        hook_callbacks::add_block_button($hook);
+        $this->assertSame('core', $hook->html);
+    }
+
+    /**
      * Blocks are described by their own pluginname_desc string, else by Dash for Moodle's blocks.
      */
     public function test_block_descriptions(): void {

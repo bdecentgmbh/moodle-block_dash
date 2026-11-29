@@ -48,7 +48,7 @@ class chooser {
      * @return string HTML.
      */
     public static function render_button(\moodle_page $page, string $region): string {
-        global $OUTPUT;
+        global $OUTPUT, $CFG;
 
         $params = ['bui_addblock' => '', 'sesskey' => sesskey()];
         if ($region !== '') {
@@ -61,6 +61,8 @@ class chooser {
             'escapedlink' => '?' . $url->get_query_string(false),
             'pagehash' => $page->get_edited_page_hash(),
             'blockregion' => $region,
+            // Core's markup of Moodle 4.5, whose Boost doesn't know that of 5.x.
+            'moodle45' => (int) $CFG->branch < 500,
         ]);
     }
 

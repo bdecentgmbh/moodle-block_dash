@@ -18,26 +18,29 @@
     @template block_dash/add_block_button
 
     Dash's "Add a block" button of a block region, opening a chooser with the blocks and the Dash
-    gallery. Same markup as core/add_block_button, so themes and Behat steps treat it alike.
+    gallery. Same markup as core/add_block_button of the site's version, so themes treat it alike.
 
     Context variables required for this template:
     * link - URL of core's page for adding a block.
     * escapedlink - The same URL's query string, for adding blocks from the chooser.
     * pagehash - Hash of the edited page.
     * blockregion - Region the block is added to.
+    * moodle45 - Whether the site is Moodle 4.5, whose markup differs.
 
     Example context (json):
     {
         "link": "/my/index.php?bui_addblock&bui_blockregion=content&sesskey=M3mes",
         "escapedlink": "?bui_addblock&bui_blockregion=content&sesskey=M3mes",
         "pagehash": "abcdefgh",
-        "blockregion": "side-pre"
+        "blockregion": "side-pre",
+        "moodle45": false
     }
 }}
-<div class="d-grid" data-region="add-block-button">
-    <a href="{{link}}" id="addblock-{{uniqid}}" class="btn btn-add-content mb-3" data-key="addblock" data-action="block_dash-addblock"
+<div class="{{#moodle45}}add_block_button{{/moodle45}}{{^moodle45}}d-grid{{/moodle45}}" data-region="add-block-button">
+    <a href="{{link}}" id="addblock-{{uniqid}}" data-key="addblock" data-action="block_dash-addblock"
+            class="btn {{#moodle45}}btn-link block-add text-start{{/moodle45}}{{^moodle45}}btn-add-content{{/moodle45}} mb-3"
             data-url="{{escapedlink}}" data-blockregion="{{blockregion}}" data-pagehash="{{pagehash}}">
-        <i class="fa fa-plus py-2 me-2" aria-hidden="true"></i>{{#str}}addblock{{/str}}
+        <i class="fa fa-plus py-2 {{#moodle45}}me-3{{/moodle45}}{{^moodle45}}me-2{{/moodle45}}" aria-hidden="true"></i>{{#str}}addblock{{/str}}
     </a>
 </div>
 {{#js}}

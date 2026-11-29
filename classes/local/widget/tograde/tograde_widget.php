@@ -39,6 +39,9 @@ use moodle_url;
  * @package    block_dash
  */
 class tograde_widget extends glance_widget {
+    /** @var bool[] Whether a user grades anywhere the widget looks, by user id. */
+    protected $gradesanywhere = [];
+
     /**
      * Short name of the widget.
      *
@@ -155,7 +158,9 @@ class tograde_widget extends glance_widget {
         require_once($CFG->dirroot . '/mod/assign/locallib.php');
 
         $result = [];
-        foreach ($this->get_gradable_activities($userid) as $courseid => $gradable) {
+        $allgradable = $this->get_gradable_activities($userid);
+        $this->gradesanywhere[$userid] = (bool) $allgradable;
+        foreach ($allgradable as $courseid => $gradable) {
             // One query per kind of activity and set of groups, which is mostly one per kind.
             $batches = [];
             foreach ($gradable['cms'] as $cmid => $info) {
@@ -251,16 +256,28 @@ class tograde_widget extends glance_widget {
     }
 
     /**
+     * Whether the current user grades nowhere the widget looks, so that the block is hidden from them.
+     *
+     * @return bool
+     */
+    public function is_hidden(): bool {
+        global $USER;
+
+        if (!isloggedin() || isguestuser()) {
+            return true;
+        }
+        if (!isset($this->gradesanywhere[$USER->id])) {
+            $this->gradesanywhere[$USER->id] = (bool) $this->get_gradable_activities($USER->id);
+        }
+        return !$this->gradesanywhere[$USER->id];
+    }
+
+    /**
      * Message when nothing waits to be graded, or nothing to tell those who grade nowhere.
      *
      * @return string HTML
      */
     public function get_empty_message(): string {
-        global $USER;
-
-        if (!isloggedin() || isguestuser() || !$this->get_gradable_activities($USER->id)) {
-            return '';
-        }
-        return parent::get_empty_message();
+        return $this->is_hidden() ? '' : parent::get_empty_message();
     }
 }

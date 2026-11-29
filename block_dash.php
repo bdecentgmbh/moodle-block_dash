@@ -306,6 +306,14 @@ class block_dash extends block_base {
                 $hidewhenempty = $this->config->hide_when_empty;
             }
 
+            // Some widgets are of no use to some users, and show them nothing at all.
+            if (
+                $datasource instanceof \block_dash\local\widget\glance_widget && $datasource->is_hidden()
+                && !$this->page->user_is_editing()
+            ) {
+                return $this->content;
+            }
+
             if (
                 $datasource && $hidewhenempty && (($datasource->is_widget() && $datasource->is_empty())
                 || (!$datasource->is_widget() && $datasource->get_data()->is_empty()))

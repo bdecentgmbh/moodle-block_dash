@@ -126,6 +126,16 @@ abstract class glance_widget extends abstract_widget {
     }
 
     /**
+     * Whether the block shows nothing at all to the current user, whatever its setting to hide when empty, as for
+     * those the widget is of no use to. Editing users still see the block.
+     *
+     * @return bool
+     */
+    public function is_hidden(): bool {
+        return false;
+    }
+
+    /**
      * Message shown when the widget has nothing to show, unless the block has an empty state of its own.
      *
      * @return string HTML

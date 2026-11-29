@@ -72,11 +72,22 @@ class setting_users extends \admin_setting_configmultiselect {
      * @return string
      */
     public function output_html($data, $query = '') {
-        global $PAGE;
+        global $OUTPUT, $PAGE;
         $PAGE->requires->js_call_amd('core/form-autocomplete', 'enhance', [
             '#' . $this->get_id(), false, 'core_user/form_user_selector', get_string('search'),
         ]);
-        return parent::output_html($data, $query);
+        $this->load_choices();
+        if ($this->choices) {
+            return parent::output_html($data, $query);
+        }
+        // Core leaves out a select without choices. Before anybody is chosen this one has none, the search fills it.
+        $element = $OUTPUT->render_from_template('core_admin/setting_configmultiselect', (object) [
+            'id' => $this->get_id(),
+            'name' => $this->get_full_name(),
+            'size' => 1,
+            'options' => [],
+        ]);
+        return format_admin_setting($this, $this->visiblename, $element, $this->description, true, '', null, $query);
     }
 
     /**

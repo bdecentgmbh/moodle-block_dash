@@ -113,6 +113,8 @@ class porter {
             'config' => $config,
             'files' => self::export_files($block->context),
             'datasource_data' => $datasourcedata,
+            // What another site needs to have the data source, such as a definition written on this site.
+            'datasource_portable' => data_source_factory::export_portable($config['data_source_idnumber'] ?? ''),
         ];
     }
 
@@ -151,6 +153,8 @@ class porter {
             throw new moodle_exception('importerrorversion', 'block_dash');
         }
 
+        $data['datasource_portable'] = isset($data['datasource_portable']) && is_array($data['datasource_portable'])
+            ? $data['datasource_portable'] : null;
         foreach (['requires', 'files', 'datasource_data'] as $key) {
             $data[$key] = isset($data[$key]) && is_array($data[$key]) ? $data[$key] : [];
         }
@@ -169,6 +173,11 @@ class porter {
         global $CFG;
         $identifier = $data['config']['data_source_idnumber'];
 
+        if (!data_source_factory::exists($identifier) && $data['datasource_portable']) {
+            // The file carries the data source, which import() creates: only if the user may create it.
+            data_source_factory::import_portable($data['datasource_portable'], true);
+            return;
+        }
         if (!data_source_factory::exists($identifier)) {
             $names = array_map(function ($component) {
                 return get_string_manager()->string_exists('pluginname', $component)
@@ -199,6 +208,13 @@ class porter {
     public static function import(\block_base $block, array $data): array {
         $warnings = [];
         $config = (object) $data['config'];
+
+        // A data source the file carries and this site lacks, created first, then checked as any other.
+        if (!data_source_factory::exists($config->data_source_idnumber) && !empty($data['datasource_portable'])) {
+            $config->data_source_idnumber = data_source_factory::import_portable($data['datasource_portable']);
+            $warnings[] = get_string('importwarningportable', 'block_dash');
+            self::validate(['config' => ['data_source_idnumber' => $config->data_source_idnumber]] + $data, $block);
+        }
 
         foreach (self::SITE_ONLY_KEYS as $key) {
             unset($config->$key);

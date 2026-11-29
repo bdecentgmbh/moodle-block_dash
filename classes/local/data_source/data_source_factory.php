@@ -195,6 +195,49 @@ class data_source_factory implements data_source_factory_interface {
     }
 
     /**
+     * What another site needs to have the data source, for data sources a plugin creates on the site, such as
+     * definitions. Their factory implements export_portable(string $identifier): ?array.
+     *
+     * @param string $identifier
+     * @return array|null ['factory' => class, 'data' => array], or null when the data source is the same on every site.
+     */
+    public static function export_portable($identifier): ?array {
+        $identifier = self::resolve_identifier($identifier);
+        $factory = self::get_data_source_info($identifier)['factory'] ?? null;
+        if (!$factory || $factory === self::class || !method_exists($factory, 'export_portable')) {
+            return null;
+        }
+        $data = $factory::export_portable($identifier);
+        return $data === null ? null : ['factory' => $factory, 'data' => $data];
+    }
+
+    /**
+     * Create a data source from what export_portable() gave on another site, when it is missing here.
+     *
+     * The factory decides whether the current user may create it, through import_portable(array $data, bool $dryrun):
+     * it returns the identifier, or throws when the user may not create it or it is invalid. With $dryrun it only checks.
+     *
+     * @param array $portable As export_portable() returns it.
+     * @param bool $dryrun Only check that it could be created.
+     * @return string The identifier of the data source.
+     * @throws \moodle_exception When it can't or may not be created.
+     */
+    public static function import_portable(array $portable, bool $dryrun = false): string {
+        $factory = $portable['factory'] ?? '';
+        if (
+            !is_string($factory) || !class_exists($factory) || !is_array($portable['data'] ?? null)
+            || !is_subclass_of($factory, data_source_factory_interface::class) || !method_exists($factory, 'import_portable')
+        ) {
+            throw new \moodle_exception('importerrorportable', 'block_dash');
+        }
+        $identifier = $factory::import_portable($portable['data'], $dryrun);
+        if (!$dryrun) {
+            self::reset();
+        }
+        return $identifier;
+    }
+
+    /**
      * Build data source.
      *
      * @param string $identifier

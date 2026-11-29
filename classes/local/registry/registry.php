@@ -53,8 +53,11 @@ final class registry {
     /** @var string A condition that the block sets. */
     public const CONDITION = 'condition';
 
+    /** Tables whose fields PHP defines, such as the user table with its privacy rules, shared by data sources. */
+    public const TABLE = 'table';
+
     /** @var string[] The kinds of entries. */
-    public const KINDS = [self::ATTRIBUTE, self::FILTER, self::CONDITION];
+    public const KINDS = [self::ATTRIBUTE, self::FILTER, self::CONDITION, self::TABLE];
 
     /**
      * Types of options, and what a definition gives for them:
@@ -111,6 +114,7 @@ final class registry {
             self::ATTRIBUTE => abstract_field_attribute::class,
             self::FILTER => filter_interface::class,
             self::CONDITION => condition::class,
+            self::TABLE => \block_dash\local\dash_framework\structure\table::class,
         ][$entry->kind];
         if (!is_a($entry->class, $base, true)) {
             throw new coding_exception("{$entry->class} is not a $base, so it can't be the {$entry->kind} {$entry->name}");
@@ -169,6 +173,18 @@ final class registry {
             }
         }
         return null;
+    }
+
+    /**
+     * Create a table a definition names, whose fields PHP defines.
+     *
+     * @param string $name
+     * @return \block_dash\local\dash_framework\structure\table
+     * @throws coding_exception When it isn't registered for definitions.
+     */
+    public function create_table(string $name): \block_dash\local\dash_framework\structure\table {
+        $class = $this->get_for_definitions(self::TABLE, $name)->class;
+        return new $class();
     }
 
     /**

@@ -140,6 +140,9 @@ final class builtin_components {
         $hook->add_filter('user_profile_field', filter\user_profile_field_filter::class, [], null, true);
         $hook->add_filter('customfield', filter\customfield_filter::class, [], null, true);
 
+        // Tables whose fields PHP defines: the users, with their privacy rules.
+        $hook->add_table('user', \block_dash\local\dash_framework\structure\user_table::class);
+
         // Conditions.
         $hook->add_condition('course', filter\course_condition::class);
         $hook->add_condition('current_course', filter\current_course_condition::class);

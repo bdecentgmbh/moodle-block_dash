@@ -77,6 +77,16 @@ final class register_data_components {
     }
 
     /**
+     * Register a table whose fields PHP defines, with the alias the data sources join it under.
+     *
+     * @param string $name
+     * @param string $class A class extending block_dash's table, whose constructor takes no arguments.
+     */
+    public function add_table(string $name, string $class): void {
+        $this->registry->add(new entry(registry::TABLE, $name, $class));
+    }
+
+    /**
      * Register a condition.
      *
      * @param string $name

@@ -71,6 +71,15 @@ final class builtin_components {
         $hook->add_attribute('linked_icon', attribute\linked_icon_attribute::class, ['icon' => 'pix', 'title' => 'langstring']);
         $hook->add_attribute('moodle_url', attribute\moodle_url_attribute::class, ['url' => 'url']);
         $hook->add_attribute('percent', attribute\percent_attribute::class, ['outof' => 'int']);
+        $hook->add_attribute('pluginfile_url', attribute\pluginfile_url_attribute::class, [
+            'component' => 'field',
+            'filearea' => 'field',
+            'filepath' => 'text',
+            'filename' => 'text',
+            'contextid_field' => 'field',
+            'itemid_field' => 'field',
+            'filename_field' => 'field',
+        ]);
         $hook->add_attribute('time', attribute\time_attribute::class);
         $hook->add_attribute('user_image_url', attribute\user_image_url_attribute::class);
         $hook->add_attribute(

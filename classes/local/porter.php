@@ -47,13 +47,13 @@ use moodle_exception;
  */
 class porter {
     /** Marks a file as a Dash block export. */
-    const FORMAT = 'block_dash';
+    public const FORMAT = 'block_dash';
 
     /** Version of the file format. Files with a higher version are refused. */
-    const VERSION = 1;
+    public const VERSION = 1;
 
     /** Config keys that only make sense on the block and site they were saved on. */
-    const SITE_ONLY_KEYS = [
+    public const SITE_ONLY_KEYS = [
         'backgroundimage',
         'dash_configure_options',
         'desktop_learningpath',
@@ -64,16 +64,16 @@ class porter {
     ];
 
     /** Editor config keys, stored as ['text' => ..., 'format' => ..., 'itemid' => ...]. */
-    const EDITOR_KEYS = ['header_content', 'footer_content', 'emptystate'];
+    public const EDITOR_KEYS = ['header_content', 'footer_content', 'emptystate'];
 
     /** Access restrictions holding ids that are valid site-wide, mapped to the string naming them. */
-    const SITE_RESTRICTIONS = [
+    public const SITE_RESTRICTIONS = [
         'restrict_roles' => 'restrictbyrole',
         'restrict_cohorts' => 'restrictbycohort',
     ];
 
     /** Access restrictions holding ids that are valid in one course, mapped to the string naming them. */
-    const COURSE_RESTRICTIONS = [
+    public const COURSE_RESTRICTIONS = [
         'restrict_groups' => 'restrictbygroup',
         'restrict_modules' => 'restrictbyactivitycompletion',
     ];
@@ -166,6 +166,7 @@ class porter {
      * @throws moodle_exception When the data source isn't installed or the user may not use it.
      */
     public static function validate(array $data, \block_base $block): void {
+        global $CFG;
         $identifier = $data['config']['data_source_idnumber'];
 
         if (!data_source_factory::exists($identifier)) {
@@ -176,7 +177,11 @@ class porter {
             throw new moodle_exception('importerrordatasource', 'block_dash', '', $names ? implode(', ', $names) : $identifier);
         }
 
-        if (!data_source_factory::can_manage($identifier, $block->context)) {
+        // The data sources the block's form offers: by capability, enabled addons, and for data sources with
+        // sensitive data, only to users who could see that data themselves. A block keeps the one it has.
+        require_once($CFG->dirroot . '/blocks/dash/lib.php');
+        $current = $block->config->data_source_idnumber ?? null;
+        if ($identifier !== $current && !in_array($identifier, block_dash_choosable_data_sources($block->context), true)) {
             throw new moodle_exception('importerrorcapability', 'block_dash');
         }
     }
@@ -206,6 +211,15 @@ class porter {
         } else {
             self::remove_restrictions($config, self::SITE_RESTRICTIONS + self::COURSE_RESTRICTIONS, 'importwarningsite', $warnings);
             $warnings[] = get_string('importwarningpreferences', 'block_dash');
+        }
+
+        // All courses as the scope of sensitive data only for users who could see the data of all courses.
+        if (($config->preferences['datascope'] ?? '') === 'site') {
+            $datasource = data_source_factory::build_data_source($config->data_source_idnumber, $block->context);
+            if (!$datasource || !$datasource->can_configure(\context_system::instance())) {
+                $config->preferences['datascope'] = 'course';
+                $warnings[] = get_string('importwarningdatascope', 'block_dash');
+            }
         }
 
         if (!empty($config->preferences['layout'])) {
@@ -240,7 +254,8 @@ class porter {
         $block->config = $config;
         $block->instance_config_commit();
 
-        self::import_files($block, $data['files'] ?? [], (int) ($source['blockid'] ?? 0), $warnings);
+        $components = self::get_required_components((array) $config);
+        self::import_files($block, $data['files'] ?? [], (int) ($source['blockid'] ?? 0), $components, $warnings);
 
         $datasource = self::get_data_source($block);
         if ($datasource && method_exists($datasource, 'import_instance_data')) {
@@ -378,15 +393,23 @@ class porter {
     /**
      * Replace the files in the block's context with the ones from the file.
      *
-     * Files of plugins that aren't installed are skipped. Item ids equal to the exporting block's id
+     * Only files of the plugins the block uses are stored: block_dash and the plugins of its data source and
+     * layout, as this site resolves them, not as the file says. Item ids equal to the exporting block's id
      * become the importing block's id, as some plugins key their files by block.
      *
      * @param \block_base $block
      * @param array $files
      * @param int $sourceblockid Id of the exporting block, 0 when unknown.
+     * @param string[] $components The plugins whose files may be stored.
      * @param array $warnings
      */
-    protected static function import_files(\block_base $block, array $files, int $sourceblockid, array &$warnings): void {
+    protected static function import_files(
+        \block_base $block,
+        array $files,
+        int $sourceblockid,
+        array $components,
+        array &$warnings
+    ): void {
         $fs = get_file_storage();
         $fs->delete_area_files($block->context->id);
 
@@ -397,8 +420,8 @@ class porter {
             $area = clean_param($file['area'] ?? '', PARAM_AREA);
             $filename = clean_param($file['filename'] ?? '', PARAM_FILE);
             if (
-                !$component || !$area || !$filename || !isset($file['content'])
-                    || !\core_component::get_component_directory($component)
+                !$component || !$area || !$filename || !isset($file['content']) || !is_string($file['content'])
+                    || !in_array($component, $components, true)
             ) {
                 continue;
             }

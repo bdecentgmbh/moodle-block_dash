@@ -659,6 +659,7 @@ $string['importerrorversion'] = 'This file was exported from a newer version of 
 $string['importfromfile'] = 'Import from file';
 $string['importfromfiledesc'] = 'Or import a Dash block that was exported to a file.';
 $string['importwarningcourse'] = 'These access restrictions referred to another course and were removed: {$a}. Check the restrictions in the block settings.';
+$string['importwarningdatascope'] = 'The file shows the data of all courses. You can\'t see the data of all courses yourself, so the block shows the data of its course.';
 $string['importwarningdatasourcedata'] = 'This type of block keeps some data outside its settings, such as images. That data isn\'t included in exports yet, so check the block\'s content.';
 $string['importwarningimage'] = 'The background image in the file isn\'t a valid image and was skipped.';
 $string['importwarninglayout'] = 'The layout in the file isn\'t available on this site, so the default layout is used.';

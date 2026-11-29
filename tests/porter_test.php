@@ -46,6 +46,7 @@ final class porter_test extends \advanced_testcase {
         $this->setAdminUser();
 
         require_once($CFG->dirroot . '/blocks/dash/tests/fixtures/porter_data_source.php');
+        require_once($CFG->dirroot . '/blocks/dash/tests/fixtures/porter_sensitive_data_source.php');
         porter_test_data_source::$imported = null;
     }
 
@@ -387,6 +388,59 @@ final class porter_test extends \advanced_testcase {
     }
 
     /**
+     * Register the data source with sensitive data.
+     */
+    private function register_sensitive_data_source(): void {
+        data_source_factory::exists(porter_sensitive_data_source::class);
+        $registry = new \ReflectionProperty(data_source_factory::class, 'datasourceregistry');
+        $entries = $registry->getValue(null);
+        $entries[porter_sensitive_data_source::class] = [
+            'identifier' => porter_sensitive_data_source::class,
+            'name' => 'Porter sensitive data source',
+        ];
+        $registry->setValue(null, $entries);
+    }
+
+    /**
+     * A data source with sensitive data can only be imported by users the block form would offer it to.
+     */
+    public function test_validate_requires_data_source_offered(): void {
+        $this->register_sensitive_data_source();
+        $data = porter::export($this->create_block(['data_source_idnumber' => porter_sensitive_data_source::class]));
+        $target = $this->create_block();
+
+        porter_sensitive_data_source::$allowed = true;
+        porter::validate($data, $target);
+
+        porter_sensitive_data_source::$allowed = false;
+        try {
+            $this->expectException(\moodle_exception::class);
+            $this->expectExceptionMessage(get_string('importerrorcapability', 'block_dash'));
+            porter::validate($data, $target);
+        } finally {
+            porter_sensitive_data_source::$allowed = true;
+        }
+    }
+
+    /**
+     * The data of all courses is only kept for users who could see it themselves.
+     */
+    public function test_import_keeps_all_courses_only_when_allowed(): void {
+        $this->register_sensitive_data_source();
+        $course = $this->getDataGenerator()->create_course();
+        $source = $this->create_block([
+            'data_source_idnumber' => porter_sensitive_data_source::class,
+            'preferences' => ['datascope' => 'site'],
+        ], \context_course::instance($course->id));
+        $target = $this->create_block([], \context_course::instance($course->id));
+
+        $warnings = porter::import($target, porter::export($source));
+
+        $this->assertSame('course', $this->reload($target)->config->preferences['datascope']);
+        $this->assertContains(get_string('importwarningdatascope', 'block_dash'), $warnings);
+    }
+
+    /**
      * Store a file in a block's context, in another plugin's file area, as widgets do with their pictures.
      *
      * @param \block_base $block
@@ -394,11 +448,16 @@ final class porter_test extends \advanced_testcase {
      * @param int $itemid
      * @return \stored_file
      */
-    private function add_widget_file(\block_base $block, string $filename, int $itemid = 0): \stored_file {
+    private function add_widget_file(
+        \block_base $block,
+        string $filename,
+        int $itemid = 0,
+        string $component = 'block_dash'
+    ): \stored_file {
         return get_file_storage()->create_file_from_string([
             'contextid' => $block->context->id,
-            'component' => 'block_html',
-            'filearea' => 'content',
+            'component' => $component,
+            'filearea' => 'widget',
             'itemid' => $itemid,
             'filepath' => '/',
             'filename' => $filename,
@@ -406,18 +465,20 @@ final class porter_test extends \advanced_testcase {
     }
 
     /**
-     * Files that widgets keep in their own areas of the block's context travel with the block.
+     * Files that the plugins of the block keep in their own areas of the block's context travel with the block;
+     * files of other plugins don't.
      */
-    public function test_files_of_other_plugins_are_carried(): void {
+    public function test_files_of_the_block_plugins_are_carried(): void {
         $source = $this->create_block($this->sample_config());
         $this->add_background_image($source);
         $this->add_widget_file($source, 'hero.png');
         $this->add_widget_file($source, 'keyed.png', $source->instance->id);
+        $this->add_widget_file($source, 'other.png', 0, 'block_html');
         $target = $this->create_block();
         $this->add_widget_file($target, 'stale.png');
 
         $data = porter::export($source);
-        $this->assertCount(3, $data['files']);
+        $this->assertCount(4, $data['files']);
         $this->assertSame(
             ['blockid' => (int) $source->instance->id, 'contextid' => (int) $source->context->id],
             $data['source']
@@ -426,13 +487,15 @@ final class porter_test extends \advanced_testcase {
         porter::import($target, $data);
 
         $fs = get_file_storage();
-        $files = $fs->get_area_files($target->context->id, 'block_html', 'content', false, 'filename', false);
+        $files = $fs->get_area_files($target->context->id, 'block_dash', 'widget', false, 'filename', false);
         $this->assertSame(['hero.png', 'keyed.png'], array_values(array_map(function ($file) {
             return $file->get_filename();
         }, $files)));
-        $this->assertTrue($fs->file_exists($target->context->id, 'block_html', 'content', 0, '/', 'hero.png'));
-        $this->assertTrue($fs->file_exists($target->context->id, 'block_html', 'content', $target->instance->id, '/', 'keyed.png'));
+        $this->assertTrue($fs->file_exists($target->context->id, 'block_dash', 'widget', 0, '/', 'hero.png'));
+        $this->assertTrue($fs->file_exists($target->context->id, 'block_dash', 'widget', $target->instance->id, '/', 'keyed.png'));
         $this->assertCount(1, $fs->get_area_files($target->context->id, 'block_dash', 'images', 0, 'id', false));
+        // The block doesn't use block_html, so its file isn't stored.
+        $this->assertSame([], $fs->get_area_files($target->context->id, 'block_html', 'widget', false, 'id', false));
     }
 
     /**

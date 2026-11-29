@@ -181,7 +181,8 @@ class porter {
         // sensitive data, only to users who could see that data themselves. A block keeps the one it has.
         require_once($CFG->dirroot . '/blocks/dash/lib.php');
         $current = $block->config->data_source_idnumber ?? null;
-        if ($identifier !== $current && !in_array($identifier, block_dash_choosable_data_sources($block->context), true)) {
+        $resolved = data_source_factory::get_identifier($identifier);
+        if ($identifier !== $current && !in_array($resolved, block_dash_choosable_data_sources($block->context), true)) {
             throw new moodle_exception('importerrorcapability', 'block_dash');
         }
     }

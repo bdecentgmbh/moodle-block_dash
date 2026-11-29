@@ -16,7 +16,7 @@
             "columns": 3,
             "perpage": 12,
             "filters": {
-                "participants": {
+                "current_course": {
                     "enabled": 1
                 }
             }

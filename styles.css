@@ -2858,6 +2858,8 @@ tr.dash-details-expanded {
     }
 }
 
-.dir-rtl .block-dash-gallery-picker .icon {
+.dir-rtl .block-dash-gallery-picker [data-region="picker-list"] .list-group-item .icon,
+.dir-rtl .block-dash-gallery-picker [data-action="picker-back"] .icon {
+    /* The picker's arrows point the other way, not the icons of a preview. */
     transform: scaleX(-1);
 }

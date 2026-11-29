@@ -305,13 +305,13 @@ final class gallery_test extends \advanced_testcase {
         $source = $this->getDataGenerator()->get_plugin_generator('block_dash')->create_dash_block([
             'configdata' => (object) ['title' => 'Hero', 'data_source_idnumber' => users_data_source::class],
         ]);
-        get_file_storage()->create_file_from_string(['contextid' => $source->context->id, 'component' => 'block_html',
-            'filearea' => 'content', 'itemid' => 0, 'filepath' => '/', 'filename' => 'hero.png'], 'Picture');
+        get_file_storage()->create_file_from_string(['contextid' => $source->context->id, 'component' => 'block_dash',
+            'filearea' => 'widget', 'itemid' => 0, 'filepath' => '/', 'filename' => 'hero.png'], 'Picture');
         $data = porter::export($source);
         $data['config']['preferences']['image'] = \moodle_url::make_pluginfile_url(
             $source->context->id,
-            'block_html',
-            'content',
+            'block_dash',
+            'widget',
             0,
             '/',
             'hero.png'
@@ -327,9 +327,9 @@ final class gallery_test extends \advanced_testcase {
             $DB->get_field('block_instances', 'pagetypepattern', ['id' => $block->context->instanceid])
         );
         $this->assertSame((int) \context_course::instance($course->id)->id, (int) $block->instance->parentcontextid);
-        $this->assertTrue(get_file_storage()->file_exists($block->context->id, 'block_html', 'content', 0, '/', 'hero.png'));
+        $this->assertTrue(get_file_storage()->file_exists($block->context->id, 'block_dash', 'widget', 0, '/', 'hero.png'));
         $this->assertStringContainsString(
-            '/pluginfile.php/' . $block->context->id . '/block_html/content/0/hero.png',
+            '/pluginfile.php/' . $block->context->id . '/block_dash/widget/0/hero.png',
             $block->config->preferences['image']
         );
     }

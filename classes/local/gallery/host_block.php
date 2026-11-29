@@ -40,13 +40,13 @@ use block_dash\local\porter;
  */
 class host_block {
     /** Page type of host blocks; no page has it, so they never show. */
-    const PAGETYPE = 'block-dash-gallery-host';
+    public const PAGETYPE = 'block-dash-gallery-host';
 
     /** Config key naming the item a host block holds. */
-    const ITEM_KEY = 'galleryitem';
+    public const ITEM_KEY = 'galleryitem';
 
     /** Config key holding a hash of the item's data, to notice changes. */
-    const HASH_KEY = 'galleryhash';
+    public const HASH_KEY = 'galleryhash';
 
     /**
      * The host block of an item, created or refreshed when needed.
@@ -60,6 +60,30 @@ class host_block {
         $data = $item->get_data() ?? [];
         $hash = sha1(json_encode($data));
 
+        // One host block per item, also when two requests are the first to need it.
+        $factory = \core\lock\lock_config::get_lock_factory('block_dash_gallery');
+        $lock = $factory->get_lock('host_' . self::key($item->get_shortname()), 10);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+        try {
+            return self::get_locked($item, $data, $hash);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * The host block of an item, while its lock is held.
+     *
+     * @param item $item
+     * @param array $data
+     * @param string $hash
+     * @return \block_base
+     */
+    private static function get_locked(item $item, array $data, string $hash): \block_base {
+        global $DB;
+
         $instance = self::find($item->get_shortname());
         if (!$instance) {
             $now = time();
@@ -69,7 +93,7 @@ class host_block {
                 'showinsubcontexts' => 0,
                 'requiredbytheme' => 0,
                 'pagetypepattern' => self::PAGETYPE,
-                'subpagepattern' => null,
+                'subpagepattern' => self::key($item->get_shortname()),
                 'defaultregion' => 'gallery',
                 'defaultweight' => 0,
                 'configdata' => base64_encode(serialize((object) [self::ITEM_KEY => $item->get_shortname()])),
@@ -83,6 +107,19 @@ class host_block {
         $block = block_instance('dash', $instance);
         if (($block->config->{self::HASH_KEY} ?? '') !== $hash) {
             porter::import($block, $data);
+            // Whoever views the item first refreshes it: what it shows mustn't depend on who that is.
+            foreach (porter::EDITOR_KEYS as $key) {
+                if (isset($block->config->{$key}['text'])) {
+                    $block->config->{$key}['text'] = clean_text(
+                        $block->config->{$key}['text'],
+                        $block->config->{$key}['format'] ?? FORMAT_HTML
+                    );
+                }
+            }
+            // The host block is no block anyone sees, so its data can't be downloaded through it.
+            if (isset($block->config->preferences) && is_array($block->config->preferences)) {
+                $block->config->preferences['exportdata'] = 0;
+            }
             $block->config->{self::ITEM_KEY} = $item->get_shortname();
             $block->config->{self::HASH_KEY} = $hash;
             $block->instance_config_commit();
@@ -98,9 +135,11 @@ class host_block {
      * @param string $newshortname
      */
     public static function rename(string $oldshortname, string $newshortname): void {
+        global $DB;
         $instance = self::find($oldshortname);
         if ($instance) {
-            $block = block_instance('dash', $instance);
+            $DB->set_field('block_instances', 'subpagepattern', self::key($newshortname), ['id' => $instance->id]);
+            $block = block_instance('dash', $DB->get_record('block_instances', ['id' => $instance->id]));
             $block->config->{self::ITEM_KEY} = $newshortname;
             $block->instance_config_commit();
         }
@@ -127,7 +166,11 @@ class host_block {
     protected static function find(string $shortname): ?\stdClass {
         global $DB;
 
-        $instances = $DB->get_records('block_instances', ['blockname' => 'dash', 'pagetypepattern' => self::PAGETYPE], 'id');
+        $instances = $DB->get_records('block_instances', [
+            'blockname' => 'dash',
+            'pagetypepattern' => self::PAGETYPE,
+            'subpagepattern' => self::key($shortname),
+        ], 'id');
         foreach ($instances as $instance) {
             $config = unserialize_object(base64_decode((string) $instance->configdata));
             if (is_object($config) && ($config->{self::ITEM_KEY} ?? null) === $shortname) {
@@ -135,5 +178,37 @@ class host_block {
             }
         }
         return null;
+    }
+
+    /**
+     * The key of an item's host block, in the indexed subpage column, which holds 16 characters.
+     *
+     * @param string $shortname
+     * @return string
+     */
+    private static function key(string $shortname): string {
+        return substr(sha1($shortname), 0, 16);
+    }
+
+    /**
+     * Whether a block row is the host block of a gallery item.
+     *
+     * @param \stdClass $instance A row of block_instances.
+     * @return bool
+     */
+    public static function is_host(\stdClass $instance): bool {
+        return ($instance->pagetypepattern ?? '') === self::PAGETYPE;
+    }
+
+    /**
+     * Refuse a host block where a block is loaded by its id: it is no block anyone sees, its data is the item's.
+     *
+     * @param \stdClass $instance A row of block_instances.
+     * @throws \moodle_exception
+     */
+    public static function refuse(\stdClass $instance): void {
+        if (self::is_host($instance)) {
+            throw new \moodle_exception('nopermissions', 'error', '', get_string('view'));
+        }
     }
 }

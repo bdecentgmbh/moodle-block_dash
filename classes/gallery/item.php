@@ -36,13 +36,13 @@ use moodle_url;
  */
 class item {
     /** Embed roles are checked in the context where the item is embedded. */
-    const ROLES_ANY_CONTEXT = 1;
+    public const ROLES_ANY_CONTEXT = 1;
 
     /** Embed roles are checked in the system context. */
-    const ROLES_SYSTEM = 2;
+    public const ROLES_SYSTEM = 2;
 
     /** Image extensions looked for next to a shipped item's file. */
-    const PREVIEW_EXTENSIONS = ['png', 'jpg', 'jpeg', 'svg', 'webp'];
+    public const PREVIEW_EXTENSIONS = ['png', 'jpg', 'jpeg', 'svg', 'webp'];
 
     /** @var string Unique key. */
     protected $shortname;
@@ -265,8 +265,26 @@ class item {
      * @return bool
      */
     public function can_use(\context $context): bool {
-        return !$this->is_hidden() && $this->is_available()
-            && data_source_factory::can_manage($this->get_data_source(), $context);
+        global $CFG;
+        require_once($CFG->dirroot . '/blocks/dash/lib.php');
+
+        // As the block's form offers data sources: by capability, enabled addons, and data sources with sensitive
+        // data only to users who could see that data themselves.
+        return !$this->is_hidden() && $this->is_available() && in_array(
+            data_source_factory::get_identifier($this->get_data_source()),
+            block_dash_choosable_data_sources($context),
+            true
+        );
+    }
+
+    /**
+     * Whether the item's data source shows other users' data, so that the block's audience must be chosen with care.
+     *
+     * @return bool
+     */
+    public function has_sensitive_data(): bool {
+        $datasource = data_source_factory::build_data_source($this->get_data_source(), \context_system::instance());
+        return $datasource && method_exists($datasource, 'has_sensitive_data') && $datasource->has_sensitive_data();
     }
 
     /**
@@ -278,7 +296,8 @@ class item {
     public function can_embed(\context $context): bool {
         global $CFG, $USER;
 
-        if ($this->is_hidden() || !$this->is_embeddable() || !$this->is_available()) {
+        // Embeds have no block whose audience could be restricted, so they don't show other users' data.
+        if ($this->is_hidden() || !$this->is_embeddable() || !$this->is_available() || $this->has_sensitive_data()) {
             return false;
         }
 

@@ -35,6 +35,7 @@ $sortfield = optional_param('sort_field', '', PARAM_TEXT);
 $sortdir = optional_param('sort_direction', '', PARAM_TEXT);
 
 $binstance = $DB->get_record('block_instances', ['id' => $instanceid, 'blockname' => 'dash'], '*', MUST_EXIST);
+\block_dash\local\gallery\host_block::refuse($binstance);
 $block = block_instance('dash', $binstance);
 
 // Whoever downloads a block's data must be able to see the block where it is.

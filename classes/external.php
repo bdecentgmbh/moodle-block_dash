@@ -128,7 +128,10 @@ class external extends external_api {
      * @return \moodle_page
      */
     protected static function get_block_page(\block_base $block, int $pagecontextid): \moodle_page {
-        $context = $block->context->get_parent_context();
+        // An embedded gallery item is shown in the context it is embedded in, not in that of its host block.
+        $context = $block instanceof \block_dash\gallery\embed_block
+            ? \context::instance_by_id($block->instance->parentcontextid)
+            : $block->context->get_parent_context();
         if ($pagecontextid && ($pagecontext = \context::instance_by_id($pagecontextid, IGNORE_MISSING))) {
             if (
                 $pagecontext->id == $context->id
@@ -228,10 +231,10 @@ class external extends external_api {
             // An embedded gallery item has no block row: it is rebuilt from the item below, and access
             // is checked against the context it is embedded in, not against its host block.
             $item = \block_dash\gallery\gallery::get_item($params['gallery_item']);
-            if (!$item || $item->is_hidden() || !$item->is_embeddable() || !$item->is_available()) {
+            $accesscontext = \context::instance_by_id($params['context_id']);
+            if (!$item || !$item->can_embed($accesscontext)) {
                 throw new \moodle_exception('galleryerrornotusable', 'block_dash');
             }
-            $accesscontext = \context::instance_by_id($params['context_id']);
         } else {
             $blockinstance = $DB->get_record(
                 'block_instances',
@@ -239,6 +242,7 @@ class external extends external_api {
                 '*',
                 MUST_EXIST
             );
+            \block_dash\local\gallery\host_block::refuse($blockinstance);
             $block = block_instance('dash', $blockinstance);
             $public = dashboard_lookup::is_public_dashboard($blockinstance);
             $accesscontext = $block->context;
@@ -259,6 +263,7 @@ class external extends external_api {
         }
 
         if ($item) {
+            require_capability('moodle/block:view', $accesscontext);
             $block = \block_dash\gallery\embed_block::create($item, $accesscontext, $PAGE, $params['block_instance_id']);
         }
 

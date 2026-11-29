@@ -151,6 +151,16 @@ class data_source_factory implements data_source_factory_interface {
     }
 
     /**
+     * The identifier a data source is registered under, for an identifier a block or file names.
+     *
+     * @param string $identifier
+     * @return string
+     */
+    public static function get_identifier($identifier) {
+        return self::resolve_identifier($identifier);
+    }
+
+    /**
      * Get data source info.
      *
      * @param string $identifier

@@ -22,7 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 namespace block_dash\local\addblock;
 
 use block_dash\gallery\gallery;
@@ -37,7 +36,7 @@ use block_dash\gallery\gallery;
  */
 class chooser {
     /** URL parameter naming the gallery item a new Dash block is set up from. */
-    const ITEM_PARAM = 'dashgalleryitem';
+    public const ITEM_PARAM = 'dashgalleryitem';
 
     /**
      * The "Add a block" button of a block region, opening the chooser.
@@ -103,7 +102,7 @@ class chooser {
                 throw new \moodle_exception('galleryerrornotusable', 'block_dash');
             }
             gallery::copy_into_block($item, $block);
-        } catch (\moodle_exception $e) {
+        } catch (\Throwable $e) {
             \core\notification::error($e->getMessage());
         }
     }

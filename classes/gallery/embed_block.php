@@ -68,6 +68,16 @@ class embed_block extends \block_dash {
         // Data downloads load the block from the database, which an embedded item doesn't have.
         if (isset($block->config->preferences) && is_array($block->config->preferences)) {
             $block->config->preferences['exportdata'] = 0;
+            // The data of all courses only for users who could see it themselves, as an import would keep it.
+            if (($block->config->preferences['datascope'] ?? '') === 'site') {
+                $datasource = \block_dash\local\data_source\data_source_factory::build_data_source(
+                    $block->config->data_source_idnumber ?? '',
+                    $context
+                );
+                if (!$datasource || !$datasource->can_configure(\context_system::instance())) {
+                    $block->config->preferences['datascope'] = 'course';
+                }
+            }
         }
         $block->instance = (object) [
             'id' => $id !== null && $id < 0 ? $id : --self::$lastid,

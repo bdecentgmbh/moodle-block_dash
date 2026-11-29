@@ -71,6 +71,11 @@ abstract class gallery_base extends external_api {
         if (!$page->user_can_edit_blocks()) {
             throw new \moodle_exception('nopermissions', '', '', get_string('addblock'));
         }
+        // Only where Dash blocks can be added: the user's capabilities and the page's block settings allow them.
+        $page->blocks->load_blocks();
+        if (!array_key_exists('dash', $page->blocks->get_addable_blocks())) {
+            throw new \moodle_exception('nopermissions', '', '', get_string('addblock'));
+        }
         return $page->context;
     }
 

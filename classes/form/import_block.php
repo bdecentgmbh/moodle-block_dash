@@ -48,6 +48,7 @@ class import_block extends dynamic_form {
 
         $blockid = $this->optional_param('blockid', 0, PARAM_INT);
         $instance = $DB->get_record('block_instances', ['id' => $blockid, 'blockname' => 'dash'], '*', MUST_EXIST);
+        \block_dash\local\gallery\host_block::refuse($instance);
         return block_instance('dash', $instance);
     }
 

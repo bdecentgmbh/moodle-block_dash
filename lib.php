@@ -228,9 +228,16 @@ function block_dash_pluginfile($course, $cm, $context, $filearea, $args, $forced
     }
 
     if ($context->contextlevel == CONTEXT_BLOCK) {
+        global $DB;
         // A block's images are for those who can see the block: anybody on a public dashboard, else the block's audience.
-        $blockinstance = block_dash_get_block_instance_by_context($context);
-        if (!\block_dash\local\dashboard_lookup::is_public_dashboard($blockinstance)) {
+        // The images of a gallery item, which its host block holds, are for logged-in users, who see the item.
+        $blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid, 'blockname' => 'dash']);
+        if (!$blockinstance) {
+            return false;
+        }
+        if (\block_dash\local\gallery\host_block::is_host($blockinstance)) {
+            require_login();
+        } else if (!\block_dash\local\dashboard_lookup::is_public_dashboard($blockinstance)) {
             require_login($course, false, $cm);
             require_capability('moodle/block:view', $context);
         }
@@ -339,6 +346,7 @@ function block_dash_get_block_instance_by_context(context $context): stdClass {
     ) {
         throw new invalid_parameter_exception('The context is not the context of a Dash block.');
     }
+    \block_dash\local\gallery\host_block::refuse($blockinstance);
 
     return $blockinstance;
 }

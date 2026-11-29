@@ -43,10 +43,10 @@ class gallery_save extends dynamic_form {
     use gallery_form_trait;
 
     /** Save as a new item. */
-    const MODE_NEW = 'new';
+    public const MODE_NEW = 'new';
 
     /** Replace an existing item's setup. */
-    const MODE_REPLACE = 'replace';
+    public const MODE_REPLACE = 'replace';
 
     /**
      * The block being saved.
@@ -58,6 +58,7 @@ class gallery_save extends dynamic_form {
 
         $blockid = $this->optional_param('blockid', 0, PARAM_INT);
         $instance = $DB->get_record('block_instances', ['id' => $blockid, 'blockname' => 'dash'], '*', MUST_EXIST);
+        \block_dash\local\gallery\host_block::refuse($instance);
         return block_instance('dash', $instance);
     }
 
@@ -75,8 +76,18 @@ class gallery_save extends dynamic_form {
      */
     protected function check_access_for_dynamic_submission(): void {
         require_capability('block/dash:managegallery', \context_system::instance());
-        if (empty($this->get_block()->config->data_source_idnumber)) {
+        $block = $this->get_block();
+        if (empty($block->config->data_source_idnumber)) {
             throw new \moodle_exception('galleryerrornotsetup', 'block_dash');
+        }
+        // As exporting the block: its setup, header HTML and files are copied into the gallery.
+        [, $course, $cm] = get_context_info_array($block->context->id);
+        require_login($course, false, $cm, false, true);
+        if (
+            !\block_dash\local\porter::can_edit_block($block)
+            || !\block_dash\local\data_source\data_source_factory::can_manage($block->config->data_source_idnumber, $block->context)
+        ) {
+            throw new \required_capability_exception($block->context, 'moodle/block:edit', 'nopermissions', '');
         }
     }
 

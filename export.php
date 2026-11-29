@@ -30,6 +30,7 @@ require_once(__DIR__ . '/../../config.php');
 $blockid = required_param('id', PARAM_INT);
 
 $instance = $DB->get_record('block_instances', ['id' => $blockid, 'blockname' => 'dash'], '*', MUST_EXIST);
+\block_dash\local\gallery\host_block::refuse($instance);
 $context = context_block::instance($blockid);
 [$context, $course, $cm] = get_context_info_array($context->id);
 

@@ -63,8 +63,9 @@ class behat_block_dash_generator extends behat_generator_base {
             throw new InvalidArgumentException('Invalid or missing dash block type.');
         }
 
+        // A data source of a PHP class, or a definition, whose identifier is no class.
         $datasource = $this->is_valid_dash_name($data['type'], $data['name']);
-        if (!$datasource || !class_exists($datasource)) {
+        if (!$datasource || !data_source_factory::exists($datasource)) {
             throw new InvalidArgumentException('Invalid dash block name.');
         }
 

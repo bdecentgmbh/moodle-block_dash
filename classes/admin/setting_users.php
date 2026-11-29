@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-
 namespace block_dash\admin;
 
 defined('MOODLE_INTERNAL') || die();
@@ -46,7 +45,8 @@ class setting_users extends \admin_setting_configmultiselect {
      * @return bool
      */
     public function load_choices() {
-        $this->choices = self::get_users(array_filter(explode(',', (string) $this->get_setting())));
+        // The parent reads the setting as an array of ids already, or null before it is saved.
+        $this->choices = self::get_users(array_filter((array) $this->get_setting()));
         return true;
     }
 

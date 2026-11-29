@@ -80,8 +80,8 @@ function xmldb_block_dash_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026070202, 'block', 'dash');
     }
 
-    if ($oldversion < 2026101000) {
-        // Gallery of ready-made Dash setups.
+    if ($oldversion < 2026112905) {
+        // Gallery of ready-made Dash setups. Numbered after 2.7 R4, so that sites upgrading from it get the table.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('block_dash_gallery');
 
@@ -107,7 +107,7 @@ function xmldb_block_dash_upgrade($oldversion) {
             $dbman->create_table($table);
         }
 
-        upgrade_plugin_savepoint(true, 2026101000, 'block', 'dash');
+        upgrade_plugin_savepoint(true, 2026112905, 'block', 'dash');
     }
 
     return true;

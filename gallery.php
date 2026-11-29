@@ -27,6 +27,7 @@ use block_dash\local\data_source\data_source_factory;
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
+require_once($CFG->libdir . '/filelib.php');
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $shortname = optional_param('item', '', PARAM_RAW_TRIMMED);

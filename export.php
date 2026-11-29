@@ -26,6 +26,7 @@ use block_dash\local\data_source\data_source_factory;
 use block_dash\local\porter;
 
 require_once(__DIR__ . '/../../config.php');
+require_once($CFG->libdir . '/filelib.php');
 
 $blockid = required_param('id', PARAM_INT);
 

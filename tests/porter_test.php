@@ -446,6 +446,7 @@ final class porter_test extends \advanced_testcase {
      * @param \block_base $block
      * @param string $filename
      * @param int $itemid
+     * @param string $component
      * @return \stored_file
      */
     private function add_widget_file(

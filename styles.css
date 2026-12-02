@@ -412,9 +412,9 @@ body .select2-container {
 .modal .mform .fcontainer .block_dash-form-range-input .admin_range + .form-control {
     max-width: 60px;
 }
-#page-wrapper:has(.block_dash) ~ .modal .modal-content .modal-body .card-body a,
-#page-wrapper:has(.block_dash) ~ * .modal .modal-content .modal-body .card-body a {
-    color: var(--bs-heading-color);
+#page-wrapper:has(.block_dash) ~ .modal .modal-content .modal-body .card-body a:not(.btn),
+#page-wrapper:has(.block_dash) ~ * .modal .modal-content .modal-body .card-body a:not(.btn) {
+    color: inherit;
 }
 #page-wrapper:has(.block_dash) {
     ~ .modal .modal-content .modal-body .card-block .footer-right,
@@ -1140,8 +1140,8 @@ tr.dash-details-expanded {
     border-radius: 4px;
 }
 
-.dash-details-expand-li.dash-details-size-like-item .dash-details-expand-content .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.dash-details-expand-li.dash-details-size-like-item .dash-details-expand-content .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 /* Keep timeline visual flow intact */
 .timeline .dash-details-expand-li {
@@ -1178,8 +1178,8 @@ tr.dash-details-expanded {
     background: transparent;
     pointer-events: auto;
 }
-.dash-details-enabled .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.dash-details-enabled .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 .block_dash-local-layout-one_stat_layout .dash-details-enabled.dash-details-size-like-item,
 .block_dash-local-layout-two_stat_layout .dash-details-enabled.dash-details-size-like-item {
@@ -1201,9 +1201,9 @@ tr.dash-details-expanded {
 .block_dash-local-layout-two_stat_layout .dash-details-enabled.dash-details-size-like-item .dash-details-expand-panel {
     width: 100%;
 }
-.block_dash-local-layout-one_stat_layout .dash-details-enabled .details-area-block .card-body a,
-.block_dash-local-layout-two_stat_layout .dash-details-enabled .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.block_dash-local-layout-one_stat_layout .dash-details-enabled .details-area-block .card-body a:not(.btn),
+.block_dash-local-layout-two_stat_layout .dash-details-enabled .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 .block_dash-local-layout-one_stat_layout .dash-details-enabled.dash-details-size-like-item .floating-details-show > div,
 .block_dash-local-layout-two_stat_layout .dash-details-enabled.dash-details-size-like-item .floating-details-show > div {
@@ -1319,8 +1319,8 @@ tr.dash-details-expanded {
 .dash-details-expand-li.dash-details-size-fit-content .dash-details-expand-content {
     width: 100%;
 }
-.dash-details-expand-li.dash-details-size-fit-content .dash-details-expand-content .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.dash-details-expand-li.dash-details-size-fit-content .dash-details-expand-content .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 /* -- Timeline (li) expanding: like_item -- */
 .dash-details-expand-li.dash-details-size-like-item {
@@ -1347,9 +1347,9 @@ tr.dash-details-expanded {
         width: 100%;
     }
 }
-.dash-details-floating-panel.dash-details-size-like-item .details-area-block .card-body a,
-.dash-details-floating-panel.dash-details-size-fit-content .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.dash-details-floating-panel.dash-details-size-like-item .details-area-block .card-body a:not(.btn),
+.dash-details-floating-panel.dash-details-size-fit-content .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 
 /* -- Container-level hooks -- */
@@ -1371,8 +1371,8 @@ tr.dash-details-expanded {
 .accordion-layout.dash-details-size-fit-content .dash-details-expand-li {
     clear: both;
 }
-.accordion-layout.dash-details-size-fit-content .dash-details-expand-panel .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.accordion-layout.dash-details-size-fit-content .dash-details-expand-panel .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 .accordion-layout.dash-details-size-like-item:not(table) {
     display: flex;
@@ -1440,8 +1440,8 @@ tr.dash-details-expanded {
     align-items: center;
     justify-content: center;
 }
-.accordion-layout.dash-details-size-like-item > .dash-details-expand-panel .details-area-block .card-body a {
-    color: var(--bs-heading-color);
+.accordion-layout.dash-details-size-like-item > .dash-details-expand-panel .details-area-block .card-body a:not(.btn) {
+    color: inherit;
 }
 .dash-details-size-like-item.accordion-layout .dash-details-expand-panel {
     width: 100%;

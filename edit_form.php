@@ -374,6 +374,36 @@ class block_dash_edit_form extends block_edit_form {
     }
 
     /**
+     * Load the block's background image into the draft area of its file manager.
+     *
+     * Without this the file manager opens empty, and saving the form again saves the empty draft area over the
+     * stored image. The configuration only holds the draft item id of an earlier form, which is copied into
+     * config_backgroundimage by the parent, so the field gets a new draft area here.
+     *
+     * @param stdClass $defaults
+     * @return stdClass
+     */
+    protected function prepare_defaults(stdClass $defaults): stdClass {
+        $defaults = parent::prepare_defaults($defaults);
+
+        // A block that is being added has no image yet, and only the context of the page.
+        if (!empty($this->block->instance->id)) {
+            $draftitemid = file_get_submitted_draft_itemid('config_backgroundimage');
+            file_prepare_draft_area(
+                $draftitemid,
+                $this->block->context->id,
+                'block_dash',
+                'images',
+                0,
+                ['subdirs' => 0, 'maxfiles' => 1]
+            );
+            $defaults->config_backgroundimage = $draftitemid;
+        }
+
+        return $defaults;
+    }
+
+    /**
      * Refuse a data source or widget that the current user may not choose for this block.
      *
      * @param array $data

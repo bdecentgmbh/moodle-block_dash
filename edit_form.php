@@ -216,13 +216,15 @@ class block_dash_edit_form extends block_edit_form {
         // Restrict access.
         $mform->addElement('header', 'restrictaccessheading', get_string('restrictaccessheading', 'block_dash'));
 
-        // Operator for restrict access.
-        $strrequired = get_string('required');
+        // Operator for restrict access. Not required: a select always has a value, and a required field would keep the
+        // section expanded on every block. Without a stored value, the block applies Any, see
+        // block_dash::verify_access_restrictions().
         $mform->addElement('select', 'config_restrict_operator', get_string('restrict_operator', 'block_dash'), [
             1 => get_string('any'),
             2 => get_string('all'),
         ]);
-        $mform->addRule('config_restrict_operator', $strrequired, 'required', null, 'client');
+        $mform->setDefault('config_restrict_operator', 1);
+        $mform->setType('config_restrict_operator', PARAM_INT);
 
         // Add by cohorts as autocomplete element.
         $cohortslist = \cohort_get_all_cohorts(0, 0);

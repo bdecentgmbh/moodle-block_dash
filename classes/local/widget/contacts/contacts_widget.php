@@ -81,8 +81,7 @@ class contacts_widget extends abstract_widget {
         global $USER, $DB, $PAGE;
         static $jsincluded = false;
         $userid = $USER->id;
-        $contactslist = (method_exists('\core_message\api', 'get_user_contacts'))
-            ? \core_message\api::get_user_contacts($userid) : \core_message\api::get_contacts($userid);
+        $contactslist = \core_message\api::get_user_contacts($userid);
 
         if (defined('\core_message\api::MESSAGE_ACTION_READ')) {
             $unreadcountssql = 'SELECT DISTINCT m.useridfrom, count(m.id) as unreadcount
@@ -119,7 +118,7 @@ class contacts_widget extends abstract_widget {
         }
 
         array_walk($contactslist, function ($value) use ($unreadcounts, $PAGE) {
-            $muserid = (isset($value->id)) ? $value->id : $value->userid; // Totara support.
+            $muserid = $value->id;
             $value->contacturl = new \moodle_url('/message/index.php', ['id' => $muserid]);
             $user = \core_user::get_user($muserid);
             $userpicture = new \user_picture($user);
@@ -132,7 +131,6 @@ class contacts_widget extends abstract_widget {
                 (isset($unreadcounts[$user->id]->unreadcount)
                     ? $unreadcounts[$user->id]->unreadcount : $unreadcounts[$user->id]->count) : false;
             $value->profileurl = new \moodle_url('/user/profile.php', ['id' => $muserid]);
-            $value->id = $muserid; // Totara support.
         });
 
         $contextid = $this->get_block_instance()->context->id;
@@ -323,9 +321,7 @@ class contacts_widget extends abstract_widget {
             }
         }
 
-        $contactslist = (method_exists('\core_message\api', 'get_user_contacts')) ?
-            \core_message\api::get_user_contacts($userid) :
-            array_flip(array_column(\core_message\api::get_contacts($userid), 'userid'));
+        $contactslist = \core_message\api::get_user_contacts($userid);
 
         $contactusers = array_keys($contactslist);
         $suggestions = array_filter($suggestions, function ($value) use ($contactusers) {
@@ -422,17 +418,12 @@ class contacts_widget extends abstract_widget {
         require_once($CFG->dirroot . '/lib/grouplib.php');
         $contactuserid = (int) $args->contactuser;
 
-        if (block_dash_is_totara()) {
-            $table = new \block_dash\table\groups_totara($context->instanceid);
-            $table->set_filterset($contactuserid);
-        } else {
-            $filterset = new \block_dash\table\groups_filterset('dash-groups-' . $context->id);
-            $contactuser = new \core_table\local\filter\integer_filter('contactuser');
-            $contactuser->add_filter_value($contactuserid);
-            $filterset->add_filter($contactuser);
-            $table = new \block_dash\table\groups($context->instanceid);
-            $table->set_filterset($filterset);
-        }
+        $filterset = new \block_dash\table\groups_filterset('dash-groups-' . $context->id);
+        $contactuser = new \core_table\local\filter\integer_filter('contactuser');
+        $contactuser->add_filter_value($contactuserid);
+        $filterset->add_filter($contactuser);
+        $table = new \block_dash\table\groups($context->instanceid);
+        $table->set_filterset($filterset);
 
         ob_start();
         echo \html_writer::start_div('dash-widget-table');

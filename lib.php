@@ -141,7 +141,36 @@ function block_dash_register_widget() {
             'identifier' => groups_widget::class,
             'help' => 'widget:mygroups',
         ],
-
+        [
+            'name' => get_string('widget:continuelearning', 'block_dash'),
+            'identifier' => \block_dash\local\widget\continuelearning\continuelearning_widget::class,
+            'help' => 'widget:continuelearning',
+        ],
+        [
+            'name' => get_string('widget:courseprogress', 'block_dash'),
+            'identifier' => \block_dash\local\widget\courseprogress\courseprogress_widget::class,
+            'help' => 'widget:courseprogress',
+        ],
+        [
+            'name' => get_string('widget:duesoon', 'block_dash'),
+            'identifier' => \block_dash\local\widget\duesoon\duesoon_widget::class,
+            'help' => 'widget:duesoon',
+        ],
+        [
+            'name' => get_string('widget:courseteam', 'block_dash'),
+            'identifier' => \block_dash\local\widget\courseteam\courseteam_widget::class,
+            'help' => 'widget:courseteam',
+        ],
+        [
+            'name' => get_string('widget:announcements', 'block_dash'),
+            'identifier' => \block_dash\local\widget\announcements\announcements_widget::class,
+            'help' => 'widget:announcements',
+        ],
+        [
+            'name' => get_string('widget:tograde', 'block_dash'),
+            'identifier' => \block_dash\local\widget\tograde\tograde_widget::class,
+            'help' => 'widget:tograde',
+        ],
     ];
 }
 
@@ -205,7 +234,6 @@ function block_dash_output_fragment_block_preferences_form($args) {
     return $OUTPUT->render_from_template('block_dash/preferences_form', [
         'formhtml' => $formhtml,
         'tabs' => $tabs,
-        'istotara' => block_dash_is_totara(),
     ]);
 }
 
@@ -228,9 +256,16 @@ function block_dash_pluginfile($course, $cm, $context, $filearea, $args, $forced
     }
 
     if ($context->contextlevel == CONTEXT_BLOCK) {
+        global $DB;
         // A block's images are for those who can see the block: anybody on a public dashboard, else the block's audience.
-        $blockinstance = block_dash_get_block_instance_by_context($context);
-        if (!\block_dash\local\dashboard_lookup::is_public_dashboard($blockinstance)) {
+        // The images of a gallery item, which its host block holds, are for logged-in users, who see the item.
+        $blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid, 'blockname' => 'dash']);
+        if (!$blockinstance) {
+            return false;
+        }
+        if (\block_dash\local\gallery\host_block::is_host($blockinstance)) {
+            require_login();
+        } else if (!\block_dash\local\dashboard_lookup::is_public_dashboard($blockinstance)) {
             require_login($course, false, $cm);
             require_capability('moodle/block:view', $context);
         }
@@ -238,7 +273,12 @@ function block_dash_pluginfile($course, $cm, $context, $filearea, $args, $forced
         require_login();
     }
 
-    if ($filearea == 'images' || $filearea == 'categoryimg') {
+    // Preview images of gallery items live in the system context.
+    if ($filearea == 'gallerypreview' && $context->contextlevel != CONTEXT_SYSTEM) {
+        return false;
+    }
+
+    if ($filearea == 'images' || $filearea == 'categoryimg' || $filearea == 'gallerypreview') {
         $relativepath = implode('/', $args);
 
         $fullpath = "/$context->id/block_dash/$filearea/$relativepath";
@@ -273,16 +313,6 @@ function block_dash_flatten_array($array, $prefix = '') {
         }
     }
     return $result;
-}
-
-/**
- * Check if system is Totara.
- *
- * @return bool
- */
-function block_dash_is_totara() {
-    global $CFG;
-    return file_exists("$CFG->dirroot/totara");
 }
 
 /**
@@ -334,6 +364,7 @@ function block_dash_get_block_instance_by_context(context $context): stdClass {
     ) {
         throw new invalid_parameter_exception('The context is not the context of a Dash block.');
     }
+    \block_dash\local\gallery\host_block::refuse($blockinstance);
 
     return $blockinstance;
 }
@@ -434,76 +465,12 @@ function block_dash_output_fragment_loadwidget($args) {
 }
 
 /**
- * Load the table pagination via ajax. withou page refresh.
- *
- * @param stdclass $args
- * @return string
- */
-function block_dash_output_fragment_loadtable($args) {
-    $args = (object) $args;
-    $context = $args->context;
-
-    // The tables that page through this fragment, with the capability each needs in its block.
-    $handlers = [
-        'groups_totara' => null,
-        'members_totara' => 'block/dash:mygroups_viewmembers',
-    ];
-    if (!array_key_exists($args->handler, $handlers)) {
-        throw new invalid_parameter_exception('Unknown table ' . $args->handler . '.');
-    }
-
-    $blockinstance = block_dash_get_block_instance_by_context($context);
-    if ((int) $args->uniqueid !== (int) $blockinstance->id) {
-        throw new invalid_parameter_exception('The table does not belong to this block.');
-    }
-    require_capability('moodle/block:view', $context);
-    if ($handlers[$args->handler] !== null) {
-        require_capability($handlers[$args->handler], $context);
-    }
-
-    $classstr = 'block_dash\table\\' . $args->handler;
-    $table = new $classstr($blockinstance->id);
-    $table->set_filterset(json_decode($args->filter));
-    $table->set_sort_column($args->sort);
-    $table->currentpage = isset($args->page) ? $args->page : 0;
-
-    ob_start();
-    echo html_writer::start_div('dash-widget-table');
-    $table->out(10, true);
-    echo html_writer::end_div();
-    $tablehtml = ob_get_contents();
-    ob_end_clean();
-
-    return $tablehtml;
-}
-
-/**
- * Get list of all suggest users for contact list.
- */
-function block_dash_get_suggest_users() {
-    global $DB, $CFG;
-
-    // Only what fullname() needs: the setting lists every user, so whole records would not fit on large sites.
-    $namefields = \core_user\fields::for_name()->get_sql('u')->selects;
-    $users = $DB->get_records_sql("SELECT u.id $namefields
-                                   FROM {user} u
-                                  WHERE u.confirmed = 1 AND u.deleted = 0 AND u.id <> ?
-                               ORDER BY u.lastname, u.firstname", [$CFG->siteguest]);
-    foreach ($users as $user) {
-        $list[$user->id] = fullname($user);
-    }
-    return isset($list) ? $list : [];
-}
-
-/**
- * Get the current php version related data collection. Data collection implements PHP arrayAccess class.
- * PHP arrayaccess parameters are changed from 8.1.
+ * A new data collection.
  *
  * @return mixed
  */
 function block_dash_get_data_collection() {
-    return version_compare(phpversion(), '8.1', '<')
-        ? new block_dash\local\data_grid\data\data_collection() : new \block_dash\local\data_grid\data\data_collection_new();
+    return new \block_dash\local\data_grid\data\data_collection();
 }
 
 /**

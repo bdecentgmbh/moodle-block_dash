@@ -25,7 +25,8 @@
 namespace block_dash\local\data_grid\field\attribute;
 
 /**
- * Transforms data to image element.
+ * An image of the field's value, an image URL, with the title option, or the field it names, as alt text; customurl
+ * with label_field gives the URL instead, with {placeholders} for fields of the row.
  *
  * @package block_dash
  */

@@ -25,7 +25,7 @@
 namespace block_dash\local\data_grid\field\attribute;
 
 /**
- * Transforms data to a percentage label.
+ * A number as a rounded percentage: 0.4 as 40%, or with outof 10, 4 as 40%.
  *
  * @package block_dash
  */

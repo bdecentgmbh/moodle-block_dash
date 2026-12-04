@@ -103,17 +103,19 @@ class block_builder {
         $renderer = $this->blockinstance->page->get_renderer('block_dash');
 
         $text = '';
-        $editing = ($this->blockinstance->page->user_is_editing() &&
+        // Gallery items rendered outside a block region never show editing controls.
+        $embedded = $this->blockinstance instanceof \block_dash\gallery\embed_block;
+        $editing = (!$embedded && $this->blockinstance->page->user_is_editing() &&
             has_capability('block/dash:addinstance', $this->blockinstance->context));
 
         $data = [
             'block_instance_id' => $this->blockinstance->instance->id,
             'block_context_id' => $this->blockinstance->context->id,
             'editing' => $editing,
-            'istotara' => block_dash_is_totara(),
             'pagelayout' => $this->blockinstance->page->pagelayout,
             'pagecontext' => $this->blockinstance->page->context->id,
             'collapseaction' => $this->is_collapsible_content_addon(),
+            'gallery_item' => $embedded ? $this->blockinstance->get_item()->get_shortname() : '',
         ];
 
         if ($this->configuration->is_fully_configured()) {
@@ -131,7 +133,7 @@ class block_builder {
                 $preload = $renderer->render_data_source($source);
             }
 
-            $editing = ($this->blockinstance->page->user_is_editing() &&
+            $editing = (!$embedded && $this->blockinstance->page->user_is_editing() &&
                 has_capability('block/dash:addinstance', $this->blockinstance->context) && $prefernece);
             $data += [
                 'preloaded' => $preload,
@@ -171,9 +173,27 @@ class block_builder {
                 $form = new \block_dash\form\block_dash_featuresform(null, ['block' => $this->blockinstance->context]);
 
                 $desc = html_writer::tag('p', get_string('choosefeature', 'block_dash'));
+
+                $import = '';
+                if ($this->blockinstance->user_can_edit()) {
+                    $buttons = '';
+                    $actions = ['block_dash-gallery-choose' => 'gallerychoose', 'block_dash-import' => 'importfromfile'];
+                    foreach ($actions as $action => $label) {
+                        $buttons .= html_writer::tag('button', get_string($label, 'block_dash'), [
+                            'type' => 'button',
+                            'class' => 'btn btn-secondary btn-sm ms-2',
+                            'data-action' => $action,
+                            'data-blockid' => $this->blockinstance->instance->id,
+                        ]);
+                    }
+                    $import = html_writer::tag('p', get_string('startfromdesc', 'block_dash') . $buttons, ['class' => 'mt-3']);
+                    $this->blockinstance->page->requires->js_call_amd('block_dash/import_block', 'init');
+                    $this->blockinstance->page->requires->js_call_amd('block_dash/gallery_picker', 'init');
+                }
+
                 $data['preloaded'] = html_writer::tag(
                     'div',
-                    $desc . $form->render(),
+                    $desc . $form->render() . $import,
                     ['class' => 'dash-configuration-form hide']
                 );
                 $text .= $OUTPUT->render_from_template('block_dash/block', $data);

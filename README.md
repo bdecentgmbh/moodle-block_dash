@@ -1,9 +1,9 @@
 # Dash
-Dash is a moodle block which can be used to display and visualise data for various purposes. Create course catalogs, dashboards, community pages, reports, timelines and much more with Dash, the page builder for Moodle and Totara. Dash comes with several widgets that area immediately ready to use, for example to create a community page. For more advanced users, the dash framework provides many options to create data-driven, bespoke interfaces easily.
+Dash is a moodle block which can be used to display and visualise data for various purposes. Create course catalogs, dashboards, community pages, reports, timelines and much more with Dash, the page builder for Moodle. Dash comes with several widgets that area immediately ready to use, for example to create a community page. For more advanced users, the dash framework provides many options to create data-driven, bespoke interfaces easily.
 Dash is a very powerful and flexible tool – you can build so many things with it. Every active subscriber is encouraged to make use of the complimentary online session we provide. We’ll help you to get up and running in a breeze and get most out of Dash. Our roadmap for Dash is already pretty extensive, but we’re *always* open for feature requests and would love to hear your requirements. Get in touch!
 
 # Requirements
-This plugin requires Moodle 3.7+
+Dash 3.0 supports Moodle 4.5 to 5.3.
 
 # Motivation for this plugin
 Dash is intended to be used in conjunction with a theme — while the theme takes care of the design, Dash allows administrators to create custom layouts and interfaces using configuration only. The Dash framework enables you to create data driven interfaces and reports. Choose from several data sources and several layouts to build the interfaces you need. The core of dash is a block (this repository) – which means that you can add a dash almost everywhere.

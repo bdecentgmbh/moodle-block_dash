@@ -40,6 +40,13 @@ class data_source_factory implements data_source_factory_interface {
     private static $datasourceregistry;
 
     /**
+     * Identifiers that data sources were registered under before, with the identifier they have now.
+     *
+     * @var array|null
+     */
+    private static $aliases;
+
+    /**
      * Register and return data registry.
      *
      * @return array
@@ -47,11 +54,15 @@ class data_source_factory implements data_source_factory_interface {
     protected static function get_data_source_registry() {
         if (is_null(self::$datasourceregistry)) {
             self::$datasourceregistry = [];
+            self::$aliases = [];
             if ($pluginsfunction = get_plugins_with_function('register_data_sources')) {
                 foreach ($pluginsfunction as $plugintype => $plugins) {
                     foreach ($plugins as $pluginfunction) {
                         foreach ($pluginfunction() as $datasourceinfo) {
                             self::$datasourceregistry[$datasourceinfo['identifier']] = $datasourceinfo;
+                            foreach ($datasourceinfo['aliases'] ?? [] as $alias) {
+                                self::$aliases[$alias] = $datasourceinfo['identifier'];
+                            }
                         }
                     }
                 }
@@ -95,6 +106,16 @@ class data_source_factory implements data_source_factory_interface {
     }
 
     /**
+     * Forget the registered data sources, so that they are registered again when they are needed next.
+     *
+     * For when the data sources that plugins register change, such as when a definition is saved.
+     */
+    public static function reset(): void {
+        self::$datasourceregistry = null;
+        self::$aliases = null;
+    }
+
+    /**
      * Check if data source identifier exists.
      *
      * @param string $identifier
@@ -108,17 +129,35 @@ class data_source_factory implements data_source_factory_interface {
      * The identifier a data source is registered under, also for the name of a class that has since been renamed.
      *
      * Block configurations name their data source, often by its class. Configurations from before a plugin renamed its
-     * classes, as in backups, keep working through the plugin's db/renamedclasses.php.
+     * classes, as in backups, keep working through the plugin's db/renamedclasses.php, and configurations of a data
+     * source that another replaced through the aliases the new one registers.
      *
      * @param string $identifier
      * @return string
      */
     protected static function resolve_identifier($identifier) {
-        if (!is_string($identifier) || isset(self::get_data_source_registry()[$identifier]) || !class_exists($identifier)) {
+        if (!is_string($identifier) || isset(self::get_data_source_registry()[$identifier])) {
+            return $identifier;
+        }
+        // A data source that replaced the one of this identifier, such as a definition replacing a removed class.
+        if (isset(self::$aliases[$identifier]) && isset(self::$datasourceregistry[self::$aliases[$identifier]])) {
+            return self::$aliases[$identifier];
+        }
+        if (!class_exists($identifier)) {
             return $identifier;
         }
         $name = (new \ReflectionClass($identifier))->getName();
         return isset(self::get_data_source_registry()[$name]) ? $name : $identifier;
+    }
+
+    /**
+     * The identifier a data source is registered under, for an identifier a block or file names.
+     *
+     * @param string $identifier
+     * @return string
+     */
+    public static function get_identifier($identifier) {
+        return self::resolve_identifier($identifier);
     }
 
     /**
@@ -133,6 +172,69 @@ class data_source_factory implements data_source_factory_interface {
         }
 
         return null;
+    }
+
+    /**
+     * Whether the current user may set up and change blocks using a data source.
+     *
+     * @param string $identifier
+     * @param \context $context
+     * @return bool
+     */
+    public static function can_manage($identifier, \context $context) {
+        $type = self::get_data_source_info($identifier)['type'] ?? 'datasource';
+
+        switch ($type) {
+            case 'widget':
+                return has_capability('block/dash:managewidget', $context);
+            case 'custom':
+                return $identifier::has_capbility($context);
+            default:
+                return has_capability('block/dash:managedatasource', $context);
+        }
+    }
+
+    /**
+     * What another site needs to have the data source, for data sources a plugin creates on the site, such as
+     * definitions. Their factory implements export_portable(string $identifier): ?array.
+     *
+     * @param string $identifier
+     * @return array|null ['factory' => class, 'data' => array], or null when the data source is the same on every site.
+     */
+    public static function export_portable($identifier): ?array {
+        $identifier = self::resolve_identifier($identifier);
+        $factory = self::get_data_source_info($identifier)['factory'] ?? null;
+        if (!$factory || $factory === self::class || !method_exists($factory, 'export_portable')) {
+            return null;
+        }
+        $data = $factory::export_portable($identifier);
+        return $data === null ? null : ['factory' => $factory, 'data' => $data];
+    }
+
+    /**
+     * Create a data source from what export_portable() gave on another site, when it is missing here.
+     *
+     * The factory decides whether the current user may create it, through import_portable(array $data, bool $dryrun):
+     * it returns the identifier, or throws when the user may not create it or it is invalid. With $dryrun it only checks.
+     *
+     * @param array $portable As export_portable() returns it.
+     * @param bool $dryrun Only check that it could be created.
+     * @return string The identifier of the data source.
+     * @throws \moodle_exception When it can't or may not be created.
+     */
+    public static function import_portable(array $portable, bool $dryrun = false): string {
+        $factory = $portable['factory'] ?? '';
+        if (
+            !is_string($factory) || !class_exists($factory) || !is_array($portable['data'] ?? null)
+            || !is_subclass_of($factory, data_source_factory_interface::class) || !method_exists($factory, 'import_portable')
+        ) {
+            throw new \moodle_exception('importerrorportable', 'block_dash');
+        }
+        $identifier = $factory::import_portable($portable['data'], $dryrun);
+        if (!$dryrun) {
+            self::reset();
+        }
+        return $identifier;
     }
 
     /**

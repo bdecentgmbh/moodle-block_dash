@@ -25,7 +25,8 @@
 namespace block_dash\local\data_grid\field\attribute;
 
 /**
- * Transforms URL to button.
+ * A button to the field's value, a web or relative URL, labelled with the label option or the field that label_field
+ * names; customurl gives the URL instead, with {placeholders} for fields of the row.
  *
  * @package block_dash
  */

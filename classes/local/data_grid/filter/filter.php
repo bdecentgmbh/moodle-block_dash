@@ -522,8 +522,7 @@ class filter implements filter_interface {
     ): void {
         $fieldname = sprintf($fieldnameformat, $this->get_name());
 
-        $totaratitle = block_dash_is_totara() ? $this->get_label() : null;
-        $mform->addElement('advcheckbox', $fieldname . '[enabled]', $this->get_label(), $totaratitle);
+        $mform->addElement('advcheckbox', $fieldname . '[enabled]', $this->get_label());
 
         if ($this->get_help()) {
             [$identifier, $component] = $this->get_help();

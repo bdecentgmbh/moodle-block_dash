@@ -338,8 +338,7 @@ abstract class abstract_layout implements layout_interface, \templatable {
                     );
                     $title = $icon . '<b>' . $title . '</b>: ' . $availablefield->get_title();
 
-                    $totaratitle = block_dash_is_totara() ? $title : null;
-                    $group[] = $mform->createElement('advcheckbox', $fieldname, $title, $totaratitle, [
+                    $group[] = $mform->createElement('advcheckbox', $fieldname, $title, null, [
                         'group' => self::$currentgroupid, // For legacy add_checkbox_controller().
                         'data-togglegroup' => 'group' . self::$currentgroupid, // For checkbox_toggleall.
                         'data-toggle' => $CFG->branch >= 501 ? 'target' : 'slave', // For checkbox_toggleall.
@@ -557,15 +556,8 @@ abstract class abstract_layout implements layout_interface, \templatable {
     private function add_checkbox_toggleall($uniqueid, \moodleform $form, \MoodleQuickForm $mform) {
         global $OUTPUT;
 
-        if (class_exists('\core\output\checkbox_toggleall')) {
-            $masterbutton = new \core\output\checkbox_toggleall('group' . $uniqueid, true, [], true);
-
-            // Then you can export for template.
-            $mform->addElement('static', 'toggleall' . $uniqueid, '', $OUTPUT->render($masterbutton));
-        } else {
-            // Moodle 3.7 and earlier support.
-            $form->add_checkbox_controller($uniqueid);
-        }
+        $masterbutton = new \core\output\checkbox_toggleall('group' . $uniqueid, true, [], true);
+        $mform->addElement('static', 'toggleall' . $uniqueid, '', $OUTPUT->render($masterbutton));
     }
 
     /**
@@ -644,9 +636,8 @@ abstract class abstract_layout implements layout_interface, \templatable {
             'paginator' => '',
             'data' => null,
             'uniqueid' => uniqid(),
-            'is_totara' => block_dash_is_totara(),
-            'bootstrap3' => get_config('block_dash', 'bootstrap_version') == 3,
-            'bootstrap4' => get_config('block_dash', 'bootstrap_version') == 4,
+            // Templates of themes may still ask for it.
+            'bootstrap4' => true,
             'noresult' => (isset($config->emptystate))
                 ? format_text($config->emptystate['text'], FORMAT_HTML, ['noclean' => true]) : $noresulttxt,
             'datatoggle' => ($CFG->branch >= 500) ? 'data-bs-toggle' : 'data-toggle',
@@ -761,10 +752,6 @@ abstract class abstract_layout implements layout_interface, \templatable {
                         $icons[$faname] = $pixname;
                     }
                 }
-            }
-        } else if (block_dash_is_totara()) {
-            foreach (\core\output\flex_icon_helper::get_icons($PAGE->theme->name) as $iconkey => $icon) {
-                $icons[$iconkey] = $iconkey;
             }
         }
 

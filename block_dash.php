@@ -270,14 +270,12 @@ class block_dash extends block_base {
         global $OUTPUT;
 
         // Prevent the jqueryui conflict with bootstrap tooltip.
-        if (class_exists('\core\navigation\views\secondary')) {
-            $this->page->requires->js_init_code(
-                'require(["jquery", "jqueryui"], function($, ui) {
-                    $.widget.bridge("uibutton", $.ui.button);
-                    $.widget.bridge("uitooltip", $.ui.tooltip);
-                });'
-            );
-        }
+        $this->page->requires->js_init_code(
+            'require(["jquery", "jqueryui"], function($, ui) {
+                $.widget.bridge("uibutton", $.ui.button);
+                $.widget.bridge("uitooltip", $.ui.tooltip);
+            });'
+        );
 
         if ($this->content !== null) {
             return $this->content;
@@ -308,6 +306,14 @@ class block_dash extends block_base {
                 $hidewhenempty = $this->config->hide_when_empty;
             }
 
+            // Some widgets are of no use to some users, and show them nothing at all.
+            if (
+                $datasource instanceof \block_dash\local\widget\glance_widget && $datasource->is_hidden()
+                && !$this->page->user_is_editing()
+            ) {
+                return $this->content;
+            }
+
             if (
                 $datasource && $hidewhenempty && (($datasource->is_widget() && $datasource->is_empty())
                 || (!$datasource->is_widget() && $datasource->get_data()->is_empty()))
@@ -325,16 +331,35 @@ class block_dash extends block_base {
             if ($css = $this->get_extra_css()) {
                 $this->content->text .= $css;
             }
+        } catch (\block_dash\local\dash_framework\query_builder\exception\query_timeout_exception $e) {
+            $this->content->text = $OUTPUT->notification($e->getMessage(), 'error');
+            debugging($e->debuginfo, DEBUG_DEVELOPER);
         } catch (\Exception $e) {
             // Details are for developers only; they can contain server paths and query fragments.
             $this->content->text = $OUTPUT->notification(get_string('databaseerror', 'block_dash'), 'error');
             debugging($e->getMessage() . "\n" . $e->getTraceAsString(), DEBUG_DEVELOPER);
         }
 
-        $this->page->requires->css(new \moodle_url('/blocks/dash/styles/select2.min.css'));
-        $this->page->requires->css(new \moodle_url('/blocks/dash/styles/datepicker.css'));
-        $this->page->requires->css(new \moodle_url('/blocks/dash/styles/slick.css'));
+        // Gallery items embedded in text render after the head, and bring their own stylesheet links.
+        if (!$this->page->requires->is_head_done()) {
+            foreach (self::get_extra_stylesheets() as $stylesheet) {
+                $this->page->requires->css($stylesheet);
+            }
+        }
         return $this->content;
+    }
+
+    /**
+     * Stylesheets of the libraries Dash blocks use, beside the plugin's styles.css.
+     *
+     * @return moodle_url[]
+     */
+    public static function get_extra_stylesheets(): array {
+        return [
+            new moodle_url('/blocks/dash/styles/select2.min.css'),
+            new moodle_url('/blocks/dash/styles/datepicker.css'),
+            new moodle_url('/blocks/dash/styles/slick.css'),
+        ];
     }
 
     /**
@@ -546,25 +571,7 @@ class block_dash extends block_base {
         $bc = parent::get_content_for_output($output);
 
         $datasource = $this->config->data_source_idnumber ?? '';
-
-        if ($datasource) {
-            $info = \block_dash\local\data_source\data_source_factory::get_data_source_info($datasource);
-            $type = $info['type'] ?? 'datasource';
-
-            switch ($type) {
-                case 'datasource':
-                    $hascapability = has_capability('block/dash:managedatasource', $this->context);
-                    break;
-                case 'widget':
-                    $hascapability = has_capability('block/dash:managewidget', $this->context);
-                    break;
-                case 'custom':
-                    $hascapability = $datasource::has_capbility($this->context);
-                    break;
-            }
-        } else {
-            $hascapability = true;
-        }
+        $hascapability = !$datasource || data_source_factory::can_manage($datasource, $this->context);
 
         if (!isset($bc->controls) || !$hascapability) {
             return $bc;
@@ -578,6 +585,41 @@ class block_dash extends block_base {
             $newcontrols[] = $controls;
             if ($controls->text instanceof lang_string && $controls->text->get_identifier() == 'configureblock') {
                 $newcontrols[] = html_writer::link('javascript:void(0);', $icon . $str, ['class' => 'dash-edit-preferences']);
+                if ($datasource) {
+                    $newcontrols[] = new action_menu_link_secondary(
+                        new moodle_url('/blocks/dash/export.php', ['id' => $this->instance->id, 'sesskey' => sesskey()]),
+                        new pix_icon('i/export', ''),
+                        get_string('exportblock', 'block_dash')
+                    );
+                }
+                $newcontrols[] = new action_menu_link_secondary(
+                    new moodle_url($this->page->url),
+                    new pix_icon('i/import', ''),
+                    get_string('importblock', 'block_dash'),
+                    ['data-action' => 'block_dash-import', 'data-blockid' => $this->instance->id]
+                );
+                $newcontrols[] = new action_menu_link_secondary(
+                    new moodle_url($this->page->url),
+                    new pix_icon('i/addblock', ''),
+                    get_string('gallerychoose', 'block_dash'),
+                    ['data-action' => 'block_dash-gallery-choose', 'data-blockid' => $this->instance->id]
+                );
+                if ($datasource && has_capability('block/dash:managegallery', context_system::instance())) {
+                    $newcontrols[] = new action_menu_link_secondary(
+                        new moodle_url($this->page->url),
+                        new pix_icon('i/repository', ''),
+                        get_string('gallerysave', 'block_dash'),
+                        [
+                            'data-action' => 'block_dash-modalform',
+                            'data-formclass' => \block_dash\form\gallery_save::class,
+                            'data-args' => json_encode(['blockid' => $this->instance->id]),
+                            'data-title' => get_string('gallerysave', 'block_dash'),
+                        ]
+                    );
+                }
+                $this->page->requires->js_call_amd('block_dash/import_block', 'init');
+                $this->page->requires->js_call_amd('block_dash/gallery_picker', 'init');
+                $this->page->requires->js_call_amd('block_dash/modal_form', 'init');
             }
         }
         $bc->controls = $newcontrols;

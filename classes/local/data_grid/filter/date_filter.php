@@ -25,7 +25,8 @@
 namespace block_dash\local\data_grid\filter;
 
 /**
- * Class date_filter.
+ * Compares a timestamp column, the select, with a date the user picks, by the operation such as greater_equal; the
+ * function option takes the start (floor, the default) or end (ceil) of that day.
  *
  * @package block_dash
  */

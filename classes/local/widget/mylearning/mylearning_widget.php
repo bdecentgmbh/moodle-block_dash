@@ -101,12 +101,10 @@ class mylearning_widget extends abstract_widget {
         ];
         $courses = enrol_get_my_courses($basefields, null, 0, [], false, 0, $completedcourses);
         array_walk($courses, function ($course) {
-            $courseelement = (class_exists('\core_course_list_element'))
-            ? new \core_course_list_element($course) : new \course_in_list($course);
+            $courseelement = new \core_course_list_element($course);
             $summary = (new \coursecat_helper($course))->get_course_formatted_summary($courseelement);
 
-            $category = (class_exists('\core_course_category'))
-            ? \core_course_category::get($course->category, IGNORE_MISSING) : \coursecat::get($course->category, IGNORE_MISSING);
+            $category = \core_course_category::get($course->category, IGNORE_MISSING);
             $course->courseimage = $this->courseimage($course);
             $course->category = ($category && isset($category->name)) ? format_string($category->name) : '';
             $course->badges = $this->badges($course);
@@ -142,11 +140,7 @@ class mylearning_widget extends abstract_widget {
         require_once("$CFG->dirroot/course/lib.php");
 
         if ($course = $DB->get_record('course', ['id' => $course->id])) {
-            if (block_dash_is_totara()) {
-                $image = course_get_image($course->id)->out();
-            } else {
-                $image = \core_course\external\course_summary_exporter::get_course_image($course);
-            }
+            $image = \core_course\external\course_summary_exporter::get_course_image($course);
 
             if ($image == '') {
                 $courseimage = get_config('local_dash', 'courseimage');
@@ -215,8 +209,7 @@ class mylearning_widget extends abstract_widget {
     public function contacts($record) {
         global $DB;
         $courserecord = get_course($record->id);
-        $course = (class_exists('\core_course_list_element'))
-            ? new \core_course_list_element($courserecord) : new \course_in_list($courserecord);
+        $course = new \core_course_list_element($courserecord);
         $contacts = $course->get_course_contacts();
         $data = array_map(function ($user) {
             global $PAGE;
@@ -266,22 +259,6 @@ class mylearning_widget extends abstract_widget {
                         'fieldname' => format_string($field->get_field()->get('name')),
                         'value' => ($field->export_value()) ? $field->export_value() : '-',
                     ];
-                }
-                return $output;
-            }
-        } else {
-            $fields = get_course_custom_fields($record->id);
-            if ($fields) {
-                foreach ($fields as $field) {
-                    $type = $field->datatype;
-                    if (file_exists($CFG->dirroot . '/totara/customfield/field/' . $type . '/field.class.php')) {
-                        require_once($CFG->dirroot . '/totara/customfield/field/' . $type . '/field.class.php');
-                        $classname = 'customfield_' . $type;
-                        $output[] = [
-                            'fieldname' => format_string($field->fullname),
-                            'value' => $classname::display_item_data($field->data),
-                        ];
-                    }
                 }
                 return $output;
             }
@@ -433,16 +410,8 @@ class mylearning_widget extends abstract_widget {
                         // Check module completion.
                         $completion = $completioninfo->is_enabled($cm);
                         if ($completion != COMPLETION_DISABLED) {
-                            if (class_exists('\core_completion\cm_completion_details')) {
-                                $cmcompletion = \core_completion\cm_completion_details::get_instance($cm, $USER->id);
-                                $exporter = new \core_completion\external\completion_info_exporter($course, $cm, $USER->id);
-                                $renderer = $PAGE->get_renderer('core');
-                                $modulecompletiondata = (array)$exporter->export($renderer);
-                                $module['completiondata'] = $modulecompletiondata;
-                            } else {
-                                $data = $completioninfo->get_data($cm);
-                                $module['completiondata']['state'] = $data->completionstate;
-                            }
+                            $exporter = new \core_completion\external\completion_info_exporter($course, $cm, $USER->id);
+                            $module['completiondata'] = (array) $exporter->export($PAGE->get_renderer('core'));
                             $sectionactivitycompleted += $module['completiondata']['state'] ? 1 : 0;
                             $sectionactivitycount += 1;
                         }

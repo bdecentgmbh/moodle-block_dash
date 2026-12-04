@@ -57,15 +57,7 @@ class external extends external_api {
      * @return external_function_parameters
      */
     public static function get_block_pagination_parameters() {
-        return new external_function_parameters([
-            'block_instance_id' => new external_value(PARAM_INT),
-            'filter_form_data' => new external_value(PARAM_RAW),
-            'page' => new external_value(PARAM_INT, 'Paginator page.', VALUE_DEFAULT, 0),
-            'sort_field' => new external_value(PARAM_TEXT, 'Field to sort by', VALUE_DEFAULT, null),
-            'sort_direction' => new external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
-            'pagelayout' => new external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
-            'pagecontext' => new external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
-        ]);
+        return self::get_block_content_parameters();
     }
 
     /**
@@ -78,6 +70,8 @@ class external extends external_api {
      * @param string $sortdirection
      * @param string $pagelayout
      * @param int $pagecontext
+     * @param string $galleryitem Shortname of an embedded gallery item.
+     * @param int $contextid Context the gallery item is embedded in.
      *
      * @return array
      * @throws \coding_exception
@@ -92,7 +86,9 @@ class external extends external_api {
         $sortfield,
         $sortdirection,
         $pagelayout = '',
-        $pagecontext = 0
+        $pagecontext = 0,
+        $galleryitem = '',
+        $contextid = 0
     ) {
         global $PAGE, $DB, $OUTPUT, $SITE;
 
@@ -104,6 +100,8 @@ class external extends external_api {
             $sortdirection,
             $pagelayout,
             $pagecontext,
+            $galleryitem,
+            $contextid,
             true
         );
     }
@@ -130,7 +128,10 @@ class external extends external_api {
      * @return \moodle_page
      */
     protected static function get_block_page(\block_base $block, int $pagecontextid): \moodle_page {
-        $context = $block->context->get_parent_context();
+        // An embedded gallery item is shown in the context it is embedded in, not in that of its host block.
+        $context = $block instanceof \block_dash\gallery\embed_block
+            ? \context::instance_by_id($block->instance->parentcontextid)
+            : $block->context->get_parent_context();
         if ($pagecontextid && ($pagecontext = \context::instance_by_id($pagecontextid, IGNORE_MISSING))) {
             if (
                 $pagecontext->id == $context->id
@@ -166,6 +167,8 @@ class external extends external_api {
             'sort_direction' => new external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
             'pagelayout' => new external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
             'pagecontext' => new external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
+            'gallery_item' => new external_value(PARAM_RAW_TRIMMED, 'Shortname of an embedded gallery item', VALUE_DEFAULT, ''),
+            'context_id' => new external_value(PARAM_INT, 'Context the gallery item is embedded in', VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -179,6 +182,8 @@ class external extends external_api {
      * @param string $sortdirection
      * @param string $pagelayout
      * @param int $pagecontext
+     * @param string $galleryitem Shortname of an embedded gallery item, rendered instead of a block.
+     * @param int $contextid Context the gallery item is embedded in.
      * @param bool $returnpagination If true, only return the pagination html.
      *
      * @return array
@@ -195,6 +200,8 @@ class external extends external_api {
         $sortdirection,
         $pagelayout = '',
         $pagecontext = 0,
+        $galleryitem = '',
+        $contextid = 0,
         $returnpagination = false
     ) {
         global $PAGE, $DB, $OUTPUT, $SITE;
@@ -207,6 +214,8 @@ class external extends external_api {
             'sort_direction' => $sortdirection,
             'pagelayout' => $pagelayout,
             'pagecontext' => $pagecontext,
+            'gallery_item' => $galleryitem,
+            'context_id' => $contextid,
         ]);
 
         if ($pagecontext) {
@@ -216,28 +225,46 @@ class external extends external_api {
         if ($pagelayout) {
             $PAGE->set_pagelayout($pagelayout);
         }
-        $blockinstance = $DB->get_record(
-            'block_instances',
-            ['id' => $params['block_instance_id'], 'blockname' => 'dash'],
-            '*',
-            MUST_EXIST
-        );
-        $block = block_instance('dash', $blockinstance);
-
-        $public = dashboard_lookup::is_public_dashboard($blockinstance);
+        $public = false;
+        $item = null;
+        if ($params['gallery_item'] !== '') {
+            // An embedded gallery item has no block row: it is rebuilt from the item below, and access
+            // is checked against the context it is embedded in, not against its host block.
+            $item = \block_dash\gallery\gallery::get_item($params['gallery_item']);
+            $accesscontext = \context::instance_by_id($params['context_id']);
+            if (!$item || !$item->can_embed($accesscontext)) {
+                throw new \moodle_exception('galleryerrornotusable', 'block_dash');
+            }
+        } else {
+            $blockinstance = $DB->get_record(
+                'block_instances',
+                ['id' => $params['block_instance_id'], 'blockname' => 'dash'],
+                '*',
+                MUST_EXIST
+            );
+            \block_dash\local\gallery\host_block::refuse($blockinstance);
+            $block = block_instance('dash', $blockinstance);
+            $public = dashboard_lookup::is_public_dashboard($blockinstance);
+            $accesscontext = $block->context;
+        }
 
         if (!$public) {
             // Verify the block created for frontpage. and user not loggedin allow to access the block content.
-            [$unused, $course, $cm] = get_context_info_array($block->context->id);
+            [$unused, $course, $cm] = get_context_info_array($accesscontext->id);
             if (isset($course->id) && $course->id == $SITE->id && !isloggedin()) {
                 require_course_login($course);
                 $coursecontext = \context_course::instance($course->id);
                 $PAGE->set_context($coursecontext);
             } else {
-                self::validate_context($block->context);
+                self::validate_context($accesscontext);
             }
         } else {
-            $PAGE->set_context($block->context);
+            $PAGE->set_context($accesscontext);
+        }
+
+        if ($item) {
+            require_capability('moodle/block:view', $accesscontext);
+            $block = \block_dash\gallery\embed_block::create($item, $accesscontext, $PAGE, $params['block_instance_id']);
         }
 
         // The block's own restrictions apply here as they do when the page shows the block. They depend on that page,

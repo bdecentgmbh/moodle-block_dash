@@ -27,7 +27,8 @@ namespace block_dash\local\data_grid\field\attribute;
 use moodle_url;
 
 /**
- * Transforms data to moodle_url.
+ * The url option as a URL; its params whose values name a field of the row take that field's value, the others the
+ * field's own value.
  *
  * @package block_dash
  */

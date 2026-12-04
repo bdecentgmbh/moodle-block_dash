@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/gallery_picker
+
+    Body of the "Choose from gallery" modal: the items on the left, a live preview on the right.
+
+    Context variables required for this template:
+    * hasitems - Whether there are items to choose from.
+    * items - Items, each with shortname, name, description and source.
+
+    Example context (json):
+    {
+        "hasitems": true,
+        "items": [
+            {"shortname": "block_dash:my-learning", "name": "My learning", "description": "Your courses.", "source": "Dash"}
+        ]
+    }
+}}
+<div class="block-dash-gallery-picker row">
+    <div class="col-md-4 col-xl-3 mb-3" data-region="picker-list">
+        {{#hasitems}}
+        <input type="search" class="form-control mb-2" data-gallery-search
+            placeholder="{{#str}} gallerysearch, block_dash {{/str}}" aria-label="{{#str}} gallerysearch, block_dash {{/str}}">
+        {{> block_dash/gallery_options }}
+        {{/hasitems}}
+        {{^hasitems}}
+        <p>{{#str}} gallerynoitems, block_dash {{/str}}</p>
+        {{/hasitems}}
+    </div>
+    {{< block_dash/picker_detail }}
+        {{$hint}}{{#str}} galleryselect, block_dash {{/str}}{{/hint}}
+    {{/ block_dash/picker_detail }}
+</div>

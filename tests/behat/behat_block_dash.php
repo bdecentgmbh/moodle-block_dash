@@ -58,6 +58,7 @@ class behat_block_dash extends behat_base {
         }
     }
 
+
     /**
      * Turns block editing mode on.
      *

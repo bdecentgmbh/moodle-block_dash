@@ -25,7 +25,7 @@
 namespace block_dash\local\data_grid\filter;
 
 /**
- * Class logged_in_user_condition.
+ * Limits the rows to the current user; the select is a user id column.
  *
  * @package block_dash
  */

@@ -27,7 +27,7 @@ namespace block_dash\local\data_grid\field\attribute;
 use block_dash\local\data_grid\field\attribute\abstract_field_attribute;
 
 /**
- * Find the recent course of the categories.
+ * The full name of the newest course of a category, from a category id, or - when it has none.
  *
  * @package block_dash
  */

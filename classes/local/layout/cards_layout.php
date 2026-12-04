@@ -328,18 +328,14 @@ class cards_layout extends abstract_layout {
     protected function add_layout_styles_field(\MoodleQuickForm $mform) {
         $options = [];
         if (
-            in_array("dashaddon_courses\local\dash_framework\structure\course_table", array_map(
+            in_array("local_dash\local\dash_framework\structure\course_table", array_map(
                 'get_class',
                 $this->get_data_source()->get_tables()
             ))
         ) {
-            if (class_exists('\core_course\customfield\course_handler')) {
-                $handler = \core_course\customfield\course_handler::create();
-                $fields = $handler->get_fields();
-                foreach ($fields as $field) {
-                    $alias = 'c_f_' . strtolower($field->get('shortname'));
-                    $options[$alias] = format_string($field->get_formatted_name());
-                }
+            foreach (\core_course\customfield\course_handler::create()->get_fields() as $field) {
+                $alias = 'c_f_' . strtolower($field->get('shortname'));
+                $options[$alias] = format_string($field->get_formatted_name());
             }
         } else if (
             in_array("block_dash\local\dash_framework\structure\user_table", array_map(

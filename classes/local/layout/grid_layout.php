@@ -25,6 +25,7 @@
 namespace block_dash\local\layout;
 
 use block_dash\local\data_source\form\preferences_form;
+
 /**
  * A layout contains information on how to display data.
  * @see abstract_layout for creating new layouts.

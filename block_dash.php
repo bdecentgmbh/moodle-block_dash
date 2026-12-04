@@ -35,6 +35,11 @@ require_once("$CFG->libdir/filelib.php");
  */
 class block_dash extends block_base {
     /**
+     * CSS properties the block's design settings may set directly (config css[...]).
+     */
+    const CSS_PROPERTIES = ['min-height'];
+
+    /**
      * Initialize block instance.
      *
      * @throws coding_exception
@@ -162,20 +167,36 @@ class block_dash extends block_base {
             unset($data->dash_configure_options);
         }
 
-        // To do - move to learning path widget.
-
-        $learningpaths = [
-            'desktop_learningpath',
-            'tablet_learningpath',
-            'mobile_learningpath',
-        ];
-
         if (!property_exists($data, 'parentblkcontextid')) {
             $data->orgparentblkcontextid = $this->context->id;
         }
 
+        // Let the data source save what its part of the configuration form added, such as files.
+        $identifier = $data->data_source_idnumber ?? $this->config->data_source_idnumber ?? null;
+        $datasource = $identifier ? data_source_factory::build_data_source($identifier, $this->context) : null;
+        if ($datasource && method_exists($datasource, 'instance_config_save')) {
+            $datasource->instance_config_save($data);
+        } else {
+            $this->save_former_learningpath_files($data);
+        }
+
+        parent::instance_config_save($data, $nolongerused);
+    }
+
+    /**
+     * Save the files of the learning path widget of local_dash, which doesn't save them itself.
+     *
+     * Only for sites that still have that widget. Learning Paths saves its files in its own data source.
+     *
+     * @param object $data
+     * @return void
+     */
+    protected function save_former_learningpath_files($data) {
+        if (!\core_component::get_component_directory('dashaddon_learningpath')) {
+            return;
+        }
         $syscontext = \context_system::instance();
-        foreach ($learningpaths as $area) {
+        foreach (['desktop_learningpath', 'tablet_learningpath', 'mobile_learningpath'] as $area) {
             if (!empty($data->{$area})) {
                 file_save_draft_area_files(
                     $data->{$area},
@@ -187,8 +208,6 @@ class block_dash extends block_base {
                 );
             }
         }
-
-        parent::instance_config_save($data, $nolongerused);
     }
 
     /**
@@ -216,6 +235,20 @@ class block_dash extends block_base {
             $datasource->instance_copy($frominstanceid, $this->context->id);
         }
 
+        return true;
+    }
+
+    /**
+     * Let the data source delete what it stores for the block.
+     *
+     * @return bool
+     */
+    public function instance_delete() {
+        $identifier = $this->config->data_source_idnumber ?? null;
+        $datasource = $identifier ? data_source_factory::build_data_source($identifier, $this->context) : null;
+        if ($datasource && method_exists($datasource, 'instance_delete')) {
+            $datasource->instance_delete((int) $this->instance->id);
+        }
         return true;
     }
 
@@ -293,7 +326,9 @@ class block_dash extends block_base {
                 $this->content->text .= $css;
             }
         } catch (\Exception $e) {
-            $this->content->text = $OUTPUT->notification($e->getMessage() . $e->getTraceAsString(), 'error');
+            // Details are for developers only; they can contain server paths and query fragments.
+            $this->content->text = $OUTPUT->notification(get_string('databaseerror', 'block_dash'), 'error');
+            debugging($e->getMessage() . "\n" . $e->getTraceAsString(), DEBUG_DEVELOPER);
         }
 
         $this->page->requires->css(new \moodle_url('/blocks/dash/styles/select2.min.css'));
@@ -348,14 +383,14 @@ class block_dash extends block_base {
     public function get_extra_css() {
         global $OUTPUT;
 
+        // Values that could end the style rule or add others are left out, see self::clean_css_value().
         $blockcss = [];
         $data = [
             'block' => $this,
-            'headerfootercolor' => isset($this->config->headerfootercolor) ? $this->config->headerfootercolor : null,
+            'headerfootercolor' => self::clean_css_value($this->config->headerfootercolor ?? null),
         ];
 
-        $backgroundgradient = isset($this->config->backgroundgradient)
-            ? str_replace(';', '', $this->config->backgroundgradient) : null;
+        $backgroundgradient = self::clean_css_value($this->config->backgroundgradient ?? null);
 
         if ($this->get_background_image_url()) {
             if ($backgroundgradient) {
@@ -368,26 +403,30 @@ class block_dash extends block_base {
                 $blockcss[] = sprintf('background-image: url(%s);', $this->get_background_image_url());
             }
         } else if ($backgroundgradient) {
-            $blockcss[] = sprintf('background-image: %s;', $this->config->backgroundgradient);
+            $blockcss[] = sprintf('background-image: %s;', $backgroundgradient);
         }
 
         // Background postition.
         if (isset($this->config->backgroundimage_position)) {
             $bgpostion = $this->config->backgroundimage_position;
-            $bgpostionvalue = ($bgpostion == 'custom') ? $this->config->backgroundimage_customposition : $bgpostion;
-            $blockcss[] = sprintf('background-position: %s;', $bgpostionvalue);
+            $bgpostionvalue = ($bgpostion == 'custom') ? ($this->config->backgroundimage_customposition ?? null) : $bgpostion;
+            if ($bgpostionvalue = self::clean_css_value($bgpostionvalue)) {
+                $blockcss[] = sprintf('background-position: %s;', $bgpostionvalue);
+            }
         }
 
         // Background size.
         if (isset($this->config->backgroundimage_size)) {
             $bgsize = $this->config->backgroundimage_size;
-            $bgsizevalue = ($bgsize == 'custom') ? $this->config->backgroundimage_customsize : $bgsize;
-            $blockcss[] = sprintf('background-size: %s;', $bgsizevalue);
+            $bgsizevalue = ($bgsize == 'custom') ? ($this->config->backgroundimage_customsize ?? null) : $bgsize;
+            if ($bgsizevalue = self::clean_css_value($bgsizevalue)) {
+                $blockcss[] = sprintf('background-size: %s;', $bgsizevalue);
+            }
         }
 
         if (isset($this->config->css) && is_array($this->config->css)) {
-            foreach ($this->config->css as $property => $value) {
-                if (!empty($value)) {
+            foreach (self::CSS_PROPERTIES as $property) {
+                if ($value = self::clean_css_value($this->config->css[$property] ?? null)) {
                     $blockcss[] = sprintf('%s: %s;', $property, $value);
                 }
             }
@@ -395,8 +434,7 @@ class block_dash extends block_base {
 
         if (isset($this->config->border_option)) {
             if ($this->config->border_option) {
-                $bordervalue = isset($this->config->border) && ($this->config->border) ? $this->config->border
-                    : "1px solid rgba(0,0,0,.125)";
+                $bordervalue = self::clean_css_value($this->config->border ?? null) ?? "1px solid rgba(0,0,0,.125)";
                 $blockcss[] = sprintf('%s: %s;', 'border', $bordervalue);
             } else {
                 $blockcss[] = sprintf('%s: %s;', 'border', "none");
@@ -406,6 +444,20 @@ class block_dash extends block_base {
         $data['blockcss'] = implode(PHP_EOL, $blockcss);
 
         return $OUTPUT->render_from_template('block_dash/extra_css', $data);
+    }
+
+    /**
+     * Returns a value of the block's design settings if it is safe in its style rule, or null.
+     *
+     * The values are written into a style element. Without braces, semicolons, colons, quotes or slashes they can't
+     * end the rule, add other rules or load anything from elsewhere.
+     *
+     * @param mixed $value
+     * @return string|null
+     */
+    public static function clean_css_value($value): ?string {
+        $value = is_scalar($value) ? trim((string) $value) : '';
+        return ($value !== '' && preg_match('/^[a-z0-9#%.,()\s+!-]+$/i', $value)) ? $value : null;
     }
 
     /**
@@ -589,7 +641,8 @@ class block_dash extends block_base {
                 }
             }
             return true; // All conditions are met.
-        } else if ($operator == 1) { // Any condition must be met.
+        } else if ($operator == 1) {
+            // Any condition must be met.
             foreach ($conditions as $condition) {
                 if (!empty($condition)) {
                     return true; // Return true as soon as one condition is met.
@@ -646,7 +699,7 @@ class block_dash extends block_base {
 
             // Verify the default user role is set to view the dashboard.
             $defaultuserroleid = isset($CFG->defaultuserroleid) ? $CFG->defaultuserroleid : 0;
-            if ($defaultuserroleid && in_array($defaultuserroleid, $roles) && !empty($user->id) && !isguestuser($USER->id)) {
+            if ($defaultuserroleid && in_array($defaultuserroleid, $roles) && !empty($USER->id) && !isguestuser($USER->id)) {
                 return true;
             }
 

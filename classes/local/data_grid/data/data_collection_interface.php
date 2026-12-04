@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\data;
+
 /**
  * Container for structuring data, usually from a database.
  *

@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\filter;
+
 /**
  * Filters results to current course context only.
  *

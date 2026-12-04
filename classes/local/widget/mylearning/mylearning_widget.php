@@ -115,6 +115,12 @@ class mylearning_widget extends abstract_widget {
             $course->customfields = $this->customfields($course);
             $course->courseurl = new \moodle_url('/course/view.php', ['id' => $course->id]);
             $course->summary = shorten_text($summary, 200);
+            // The plain name is for attributes, where the template escapes it; format_string() leaves quotes.
+            $course->fullnameplain = format_string(
+                $course->fullname,
+                true,
+                ['context' => \context_course::instance($course->id), 'escape' => false]
+            );
             $course->fullname = $courseelement->get_formatted_fullname();
         });
         $this->data = (!empty($courses)) ? ['courses' => array_values($courses)] : [];
@@ -225,7 +231,7 @@ class mylearning_widget extends abstract_widget {
                 'alt' => fullname($user),
                 'role' => "presentation",
             ]);
-            $link .= html_writer::tag('span', fullname($user));
+            $link .= html_writer::tag('span', s(fullname($user)));
 
             $html = html_writer::start_tag('li', ['class' => 'contact-user']);
             $html .= html_writer::link($profileurl, $link);
@@ -333,7 +339,6 @@ class mylearning_widget extends abstract_widget {
         // Include library files.
         require_once($CFG->dirroot . "/course/lib.php");
         require_once($CFG->libdir . '/completionlib.php');
-        require_once($CFG->libdir . '/externallib.php');
 
         $filters = [];
         // Retrieve the course.
@@ -376,10 +381,10 @@ class mylearning_widget extends abstract_widget {
 
                 $options = (object) ['noclean' => true];
                 [$sectionvalues['summary'], $sectionvalues['summaryformat']] =
-                        external_format_text(
+                        \core_external\util::format_text(
                             $section->summary,
                             $section->summaryformat,
-                            $context->id,
+                            $context,
                             'course',
                             'section',
                             $section->id,
@@ -412,7 +417,7 @@ class mylearning_widget extends abstract_widget {
                         $modcontext = context_module::instance($cm->id);
 
                         $module['id'] = $cm->id;
-                        $module['name'] = external_format_string($cm->name, $modcontext->id);
+                        $module['name'] = \core_external\util::format_string($cm->name, $modcontext);
                         $module['instance'] = $cm->instance;
                         $module['contextid'] = $modcontext->id;
                         $module['modname'] = (string) $cm->modname;
@@ -446,10 +451,10 @@ class mylearning_widget extends abstract_widget {
                             // We want to use the external format. However from reading get_formatted_content(), $cm->content
                             // Format is always FORMAT_HTML.
                             $options = ['noclean' => true];
-                            [$module['description'], $descriptionformat] = external_format_text(
+                            [$module['description'], $descriptionformat] = \core_external\util::format_text(
                                 $cm->content,
                                 FORMAT_HTML,
-                                $modcontext->id,
+                                $modcontext,
                                 $cm->modname,
                                 'intro',
                                 $cm->id,

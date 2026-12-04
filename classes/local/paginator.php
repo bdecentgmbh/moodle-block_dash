@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local;
+
 use renderer_base;
 
 /**

@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field\attribute;
+
 /**
  * Transforms data to yes or no.
  *

@@ -27,6 +27,7 @@ namespace block_dash\local\data_grid\filter;
 use coding_exception;
 use moodleform;
 use MoodleQuickForm;
+
 /**
  * A filter will limit a result set.
  *
@@ -139,6 +140,16 @@ class filter implements filter_interface {
         } else {
             $this->rawvalue = $value;
         }
+    }
+
+    /**
+     * Whether a viewer may filter by this value.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return is_string($value) || is_int($value);
     }
 
     /**

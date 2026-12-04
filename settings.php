@@ -146,7 +146,8 @@ if ($ADMIN->fulltree) {
         ''
     ));
 
-    if ($ADMIN->fulltree) {// Category images.
+    // Category images.
+    if ($ADMIN->fulltree) {
         $settings->add(new admin_setting_heading(
             'block_dash_categoryimg',
             get_string('categoryimgheadingsub', 'block_dash'),

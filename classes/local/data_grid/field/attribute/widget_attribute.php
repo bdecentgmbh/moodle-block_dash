@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field\attribute;
+
 /**
  * Transform data to user's profile image URL.
  *

@@ -157,8 +157,12 @@ function block_dash_output_fragment_block_preferences_form($args) {
     $args = (object) $args;
     $context = $args->context;
 
-    $blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid]);
-    $block = block_instance($blockinstance->blockname, $blockinstance);
+    $blockinstance = block_dash_get_block_instance_by_context($context);
+    $block = block_instance('dash', $blockinstance);
+    require_capability('block/dash:addinstance', $context);
+    if (!block_dash_user_can_edit_block($block)) {
+        throw new required_capability_exception($context, 'moodle/block:edit', 'nopermissions', '');
+    }
 
     if (!$args->tab) {
         $args->tab = preferences_form::TAB_GENERAL;
@@ -168,8 +172,6 @@ function block_dash_output_fragment_block_preferences_form($args) {
         'class' => 'dash-preferences-form',
         'data-double-submit-protection' => 'off',
     ]);
-
-    require_capability('block/dash:addinstance', $context);
 
     if (isset($block->config->preferences)) {
         $data = block_dash_flatten_array($block->config->preferences, 'config_preferences');
@@ -225,7 +227,16 @@ function block_dash_pluginfile($course, $cm, $context, $filearea, $args, $forced
         return false;
     }
 
-    require_login();
+    if ($context->contextlevel == CONTEXT_BLOCK) {
+        // A block's images are for those who can see the block: anybody on a public dashboard, else the block's audience.
+        $blockinstance = block_dash_get_block_instance_by_context($context);
+        if (!\block_dash\local\dashboard_lookup::is_public_dashboard($blockinstance)) {
+            require_login($course, false, $cm);
+            require_capability('moodle/block:view', $context);
+        }
+    } else {
+        require_login();
+    }
 
     if ($filearea == 'images' || $filearea == 'categoryimg') {
         $relativepath = implode('/', $args);
@@ -305,29 +316,121 @@ function block_dash_is_disabled() {
 }
 
 /**
+ * Returns the Dash block a block context belongs to.
+ *
+ * Fragments and web services receive their context from the request. They use this before loading the block, so a
+ * course or user context, or the context of another block, cannot stand in for the context of a Dash block.
+ *
+ * @param context $context
+ * @return stdClass The block_instances record.
+ * @throws invalid_parameter_exception If the context is not the context of a Dash block.
+ */
+function block_dash_get_block_instance_by_context(context $context): stdClass {
+    global $DB;
+
+    if (
+        $context->contextlevel != CONTEXT_BLOCK
+        || !$blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid, 'blockname' => 'dash'])
+    ) {
+        throw new invalid_parameter_exception('The context is not the context of a Dash block.');
+    }
+
+    return $blockinstance;
+}
+
+/**
+ * Whether the current user may change a Dash block's configuration, as its edit form on the block's page would allow.
+ *
+ * Mirrors block_base::user_can_edit() for requests that do not run on the block's page: on the user's own
+ * Dashboard, managing its blocks is enough.
+ *
+ * @param block_base $block
+ * @return bool
+ */
+function block_dash_user_can_edit_block(block_base $block): bool {
+    global $USER;
+
+    if (has_capability('moodle/block:edit', $block->context)) {
+        return true;
+    }
+    $parent = $block->context->get_parent_context();
+    return $parent && $parent->contextlevel == CONTEXT_USER && $parent->instanceid == $USER->id
+        && has_capability('moodle/my:manageblocks', $parent);
+}
+
+/**
+ * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
+ *
+ * @param context $context The block context.
+ * @param string $type '' for data sources and widgets, 'datasource' or 'widget' for one kind only.
+ * @return array Identifier => form option of the data source.
+ */
+function block_dash_choosable_data_source_options(context $context, string $type = ''): array {
+    $options = [];
+    if ($type !== 'widget' && has_capability('block/dash:managedatasource', $context)) {
+        $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options();
+    }
+    if ($type !== 'datasource' && has_capability('block/dash:managewidget', $context)) {
+        $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options('widget');
+    }
+
+    foreach (array_keys($options) as $identifier) {
+        // Data sources with sensitive data are only for those who could see that data themselves.
+        $datasource = \block_dash\local\data_source\data_source_factory::build_data_source($identifier, $context);
+        if (!block_dash_visible_addons($identifier) || ($datasource && !$datasource->can_configure())) {
+            unset($options[$identifier]);
+        }
+    }
+
+    return $options;
+}
+
+/**
+ * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
+ *
+ * @param context $context The block context.
+ * @return string[] Identifiers.
+ */
+function block_dash_choosable_data_sources(context $context): array {
+    return array_keys(block_dash_choosable_data_source_options($context));
+}
+
+/**
  * Fragment to load the widget methods.
+ *
+ * Only the methods a widget offers through get_fragment_methods() can be called, each with the capability the widget
+ * names for it.
  *
  * @param stdclass $args
  * @return string Returns the widget content.
  */
 function block_dash_output_fragment_loadwidget($args) {
-    global $DB;
     $args = (object) $args;
     $context = $args->context;
 
-    $blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid]);
-    $block = block_instance($blockinstance->blockname, $blockinstance);
+    $blockinstance = block_dash_get_block_instance_by_context($context);
+    require_capability('moodle/block:view', $context);
+    $block = block_instance('dash', $blockinstance);
     $datasource = block_dash\local\block_builder::create($block)->get_configuration()->get_data_source();
 
-    if (isset($datasource->iswidget)) {
-        $method = $args->method;
-        $params = json_decode($args->args);
-        if (isset($params->page)) {
-            $datasource->get_paginator()->set_current_page($params->page);
-        }
-        return (method_exists($datasource, $method)) ? $datasource->$method($context, $params) : '';
+    if (!$datasource instanceof \block_dash\local\widget\abstract_widget) {
+        return null;
     }
-    return null;
+
+    $methods = $datasource->get_fragment_methods();
+    $method = clean_param($args->method, PARAM_ALPHANUMEXT);
+    if (!array_key_exists($method, $methods)) {
+        throw new invalid_parameter_exception('The widget offers no method ' . $method . '.');
+    }
+    if ($methods[$method] !== null) {
+        require_capability($methods[$method], $context);
+    }
+
+    $params = json_decode($args->args);
+    if (isset($params->page)) {
+        $datasource->get_paginator()->set_current_page((int) $params->page);
+    }
+    return $datasource->$method($context, $params);
 }
 
 /**
@@ -337,13 +440,29 @@ function block_dash_output_fragment_loadwidget($args) {
  * @return string
  */
 function block_dash_output_fragment_loadtable($args) {
-    global $DB;
-
     $args = (object) $args;
     $context = $args->context;
 
+    // The tables that page through this fragment, with the capability each needs in its block.
+    $handlers = [
+        'groups_totara' => null,
+        'members_totara' => 'block/dash:mygroups_viewmembers',
+    ];
+    if (!array_key_exists($args->handler, $handlers)) {
+        throw new invalid_parameter_exception('Unknown table ' . $args->handler . '.');
+    }
+
+    $blockinstance = block_dash_get_block_instance_by_context($context);
+    if ((int) $args->uniqueid !== (int) $blockinstance->id) {
+        throw new invalid_parameter_exception('The table does not belong to this block.');
+    }
+    require_capability('moodle/block:view', $context);
+    if ($handlers[$args->handler] !== null) {
+        require_capability($handlers[$args->handler], $context);
+    }
+
     $classstr = 'block_dash\table\\' . $args->handler;
-    $table = new $classstr($args->uniqueid);
+    $table = new $classstr($blockinstance->id);
     $table->set_filterset(json_decode($args->filter));
     $table->set_sort_column($args->sort);
     $table->currentpage = isset($args->page) ? $args->page : 0;
@@ -364,9 +483,12 @@ function block_dash_output_fragment_loadtable($args) {
 function block_dash_get_suggest_users() {
     global $DB, $CFG;
 
-    $users = $DB->get_records_sql("SELECT *
-                                   FROM {user}
-                                  WHERE confirmed = 1 AND deleted = 0 AND id <> ?", [$CFG->siteguest]);
+    // Only what fullname() needs: the setting lists every user, so whole records would not fit on large sites.
+    $namefields = \core_user\fields::for_name()->get_sql('u')->selects;
+    $users = $DB->get_records_sql("SELECT u.id $namefields
+                                   FROM {user} u
+                                  WHERE u.confirmed = 1 AND u.deleted = 0 AND u.id <> ?
+                               ORDER BY u.lastname, u.firstname", [$CFG->siteguest]);
     foreach ($users as $user) {
         $list[$user->id] = fullname($user);
     }

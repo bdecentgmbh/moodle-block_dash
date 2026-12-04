@@ -26,6 +26,7 @@ namespace block_dash\local\dash_framework\structure;
 
 use block_dash\local\data_grid\field\attribute\field_attribute_interface;
 use lang_string;
+
 /**
  * Represents a predefined field that can be added to a data grid.
  *
@@ -419,7 +420,7 @@ class field implements field_interface {
         if (is_null($sort)) {
             return $this->get_select();
         }
-        return empty($sort) ? $this->get_alias() : '';
+        return empty($sort) ? $this->get_alias() : $sort;
     }
 
     // Endregion.

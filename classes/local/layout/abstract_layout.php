@@ -288,7 +288,8 @@ abstract class abstract_layout implements layout_interface, \templatable {
                 }
             }
             if ($content) {
-                $childcollection->add_data(new field('customcontent', $content, false));
+                // Rendered from a template, which escapes the values it shows.
+                $childcollection->add_data(new field('customcontent', $content, false, '', true));
             }
         }
     }
@@ -613,7 +614,8 @@ abstract class abstract_layout implements layout_interface, \templatable {
     protected function get_custom_content_options(array $options): array {
         global $DB;
 
-        if (block_dash_has_pro() && $DB->get_manager()->table_exists('dashaddon_developer_layout')) {
+        // The developer addon's tables exist once it is installed, which its version in the config tells cheaply.
+        if (block_dash_has_pro() && get_config('dashaddon_developer', 'version')) {
             $layouts = $DB->get_records('dashaddon_developer_layout');
             foreach ($layouts as $layout) {
                 if (in_array($layout->type, ['detailsarea', 'both'])) {
@@ -728,14 +730,15 @@ abstract class abstract_layout implements layout_interface, \templatable {
      * @return data_collection_interface
      */
     protected function map_data($mapping, data_collection_interface $datacollection, bool $visible = true) {
+        // The collection hands out output values, which are already cleaned or escaped.
         foreach ($mapping as $newname => $fieldname) {
             if ($fieldname && !is_array($fieldname) && isset($datacollection[$fieldname])) {
-                $datacollection->add_data(new field($newname, $datacollection[$fieldname], $visible));
+                $datacollection->add_data(new field($newname, $datacollection[$fieldname], $visible, '', true));
             } else if ($fieldname && is_array($fieldname)) {
                 $value = array_map(function ($field) use ($datacollection) {
                     return $datacollection[$field];
                 }, $fieldname);
-                $datacollection->add_data(new field($newname, implode(" ", $value), $visible));
+                $datacollection->add_data(new field($newname, implode(" ", $value), $visible, '', true));
             }
         }
         return $datacollection;

@@ -124,6 +124,19 @@ abstract class select_filter extends filter {
     }
 
     /**
+     * Whether the value is one of the options the filter offers.
+     *
+     * Filters whose options are all known after init() can accept only these values, see is_valid_value(). It isn't
+     * the default, as many filters add options only when they create their form element.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    protected function is_offered_value($value): bool {
+        return parent::is_valid_value($value) && array_key_exists($value, $this->options);
+    }
+
+    /**
      * Get selected options.
      * @return array
      */

@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field\attribute;
+
 /**
  * Designates a field as being an image URL.
  *

@@ -220,6 +220,7 @@ Feature: Dash block restrictions:restrict by course group
     And I configure the "New Dash" block
     #---Enable course grade restriction---#
     And I set the field "Block title" to "Users"
+    And I expand all fieldsets
     And I set the field "Restrict by course grade" to "<restrictby>"
     And I set the field with xpath "//div[@class='modal-content']//form[@class='mform']//fieldset[starts-with(@id,'id_restrictaccessheading_')]//div[starts-with(@id,'fitem_id_config_restrict_grademin_')]//input[@name='config_restrict_grademin']" to "20"
     And I press "Save changes"
@@ -256,6 +257,7 @@ Feature: Dash block restrictions:restrict by course group
     And I configure the "New Dash" block
     #---Enable course grade restriction---#
     And I set the field "Block title" to "Users"
+    And I expand all fieldsets
     And I set the field "Restrict by course grade" to "between"
     And I set the field with xpath "//div[@class='modal-content']//form[@class='mform']//fieldset[starts-with(@id,'id_restrictaccessheading_')]//div[starts-with(@id,'fitem_id_config_restrict_grademin_')]//input[@name='config_restrict_grademin']" to "<grademin>"
     And I set the field with xpath "//div[@class='modal-content']//form[@class='mform']//fieldset[starts-with(@id,'id_restrictaccessheading_')]//div[starts-with(@id,'fitem_id_config_restrict_grademax_')]//input[@name='config_restrict_grademax']" to "<grademax>"
@@ -418,6 +420,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     And I configure the "Users" block
     #---Enable course completion restriction---#
+    And I expand all fieldsets
     And I set the field "Restrict by activity completion status" to "incomplete"
     And I press "Save changes"
     And I log out
@@ -464,6 +467,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     And I configure the "Users" block
     #---Enable course completion restriction---#
+    And I expand all fieldsets
     And I set the field "Restrict by activity completion status" to "passed"
     And I press "Save changes"
     And I log out

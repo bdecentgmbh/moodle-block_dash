@@ -26,7 +26,7 @@ namespace block_dash;
 
 defined('MOODLE_INTERNAL') || die('No direct access');
 
-require_once("$CFG->libdir/externallib.php");
+require_once("$CFG->dirroot/blocks/dash/lib.php");
 
 use block_dash\local\block_builder;
 use block_dash\local\dashboard_lookup;
@@ -35,7 +35,11 @@ use block_dash\output\renderer;
 use block_dash\local\configuration\configuration;
 use block_dash\local\data_source\data_source_factory;
 use block_dash\local\paginator;
-use external_api;
+use core_external\external_api;
+use core_external\external_description;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 
 /**
  * External API class.
@@ -50,17 +54,17 @@ class external extends external_api {
     /**
      * Returns description of get_database_schema_structure() parameters.
      *
-     * @return \external_function_parameters
+     * @return external_function_parameters
      */
     public static function get_block_pagination_parameters() {
-        return new \external_function_parameters([
-            'block_instance_id' => new \external_value(PARAM_INT),
-            'filter_form_data' => new \external_value(PARAM_RAW),
-            'page' => new \external_value(PARAM_INT, 'Paginator page.', VALUE_DEFAULT, 0),
-            'sort_field' => new \external_value(PARAM_TEXT, 'Field to sort by', VALUE_DEFAULT, null),
-            'sort_direction' => new \external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
-            'pagelayout' => new \external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
-            'pagecontext' => new \external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
+        return new external_function_parameters([
+            'block_instance_id' => new external_value(PARAM_INT),
+            'filter_form_data' => new external_value(PARAM_RAW),
+            'page' => new external_value(PARAM_INT, 'Paginator page.', VALUE_DEFAULT, 0),
+            'sort_field' => new external_value(PARAM_TEXT, 'Field to sort by', VALUE_DEFAULT, null),
+            'sort_direction' => new external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
+            'pagelayout' => new external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
+            'pagecontext' => new external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -107,28 +111,61 @@ class external extends external_api {
     /**
      * Returns description of get_block_content() result value.
      *
-     * @return \external_description
+     * @return external_description
      */
     public static function get_block_pagination_returns() {
-        return new \external_single_structure([
-            'html' => new \external_value(PARAM_RAW),
+        return new external_single_structure([
+            'html' => new external_value(PARAM_RAW),
         ]);
+    }
+
+    /**
+     * Returns a page as the one a block is shown on, for checking the block's restrictions.
+     *
+     * That is the block's parent context, or the page the request comes from when the block is shown there: the
+     * parent context itself, or one of its children when the block is shown in sub contexts.
+     *
+     * @param \block_base $block
+     * @param int $pagecontextid Context of the page the request comes from, if known.
+     * @return \moodle_page
+     */
+    protected static function get_block_page(\block_base $block, int $pagecontextid): \moodle_page {
+        $context = $block->context->get_parent_context();
+        if ($pagecontextid && ($pagecontext = \context::instance_by_id($pagecontextid, IGNORE_MISSING))) {
+            if (
+                $pagecontext->id == $context->id
+                || (!empty($block->instance->showinsubcontexts) && $pagecontext->is_child_of($context, false))
+            ) {
+                $context = $pagecontext;
+            }
+        }
+
+        $page = new \moodle_page();
+        [$context, $course, $cm] = get_context_info_array($context->id);
+        if ($cm) {
+            $page->set_cm($cm, $course);
+        } else if ($course) {
+            $page->set_course($course);
+        }
+        $page->set_context($context);
+
+        return $page;
     }
 
     /**
      * Returns description of get_database_schema_structure() parameters.
      *
-     * @return \external_function_parameters
+     * @return external_function_parameters
      */
     public static function get_block_content_parameters() {
-        return new \external_function_parameters([
-            'block_instance_id' => new \external_value(PARAM_INT),
-            'filter_form_data' => new \external_value(PARAM_RAW),
-            'page' => new \external_value(PARAM_INT, 'Paginator page.', VALUE_DEFAULT, 0),
-            'sort_field' => new \external_value(PARAM_TEXT, 'Field to sort by', VALUE_DEFAULT, null),
-            'sort_direction' => new \external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
-            'pagelayout' => new \external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
-            'pagecontext' => new \external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
+        return new external_function_parameters([
+            'block_instance_id' => new external_value(PARAM_INT),
+            'filter_form_data' => new external_value(PARAM_RAW),
+            'page' => new external_value(PARAM_INT, 'Paginator page.', VALUE_DEFAULT, 0),
+            'sort_field' => new external_value(PARAM_TEXT, 'Field to sort by', VALUE_DEFAULT, null),
+            'sort_direction' => new external_value(PARAM_TEXT, 'Sort direction of field', VALUE_DEFAULT, null),
+            'pagelayout' => new external_value(PARAM_TEXT, 'pagelayout', VALUE_DEFAULT, ''),
+            'pagecontext' => new external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -179,8 +216,13 @@ class external extends external_api {
         if ($pagelayout) {
             $PAGE->set_pagelayout($pagelayout);
         }
-        $blockinstance = $DB->get_record('block_instances', ['id' => $params['block_instance_id']]);
-        $block = block_instance($blockinstance->blockname, $blockinstance);
+        $blockinstance = $DB->get_record(
+            'block_instances',
+            ['id' => $params['block_instance_id'], 'blockname' => 'dash'],
+            '*',
+            MUST_EXIST
+        );
+        $block = block_instance('dash', $blockinstance);
 
         $public = dashboard_lookup::is_public_dashboard($blockinstance);
 
@@ -198,6 +240,16 @@ class external extends external_api {
             $PAGE->set_context($block->context);
         }
 
+        // The block's own restrictions apply here as they do when the page shows the block. They depend on that page,
+        // for example on the activity of an activity page, so they are checked for the page the block is shown on.
+        require_capability('moodle/block:view', $block->context);
+        $block->page = self::get_block_page($block, (int) $params['pagecontext']);
+        $visible = $block->verify_access_restrictions();
+        $block->page = $PAGE;
+        if (!$visible) {
+            throw new \moodle_exception('nopermissions', 'error', '', get_string('view'));
+        }
+
         /** @var renderer $renderer */
         $renderer = $PAGE->get_renderer('block_dash');
 
@@ -207,12 +259,10 @@ class external extends external_api {
             }
 
             $bb = block_builder::create($block);
-            foreach (json_decode($params['filter_form_data'], true) as $filter) {
-                $bb->get_configuration()
-                    ->get_data_source()
-                    ->get_filter_collection()
-                    ->apply_filter($filter['name'], $filter['value']);
-            }
+            $bb->get_configuration()
+                ->get_data_source()
+                ->get_filter_collection()
+                ->apply_filter_form_data($params['filter_form_data']);
 
             $bb->get_configuration()->get_data_source()->get_paginator()->set_current_page($params['page']);
 
@@ -254,13 +304,13 @@ class external extends external_api {
     /**
      * Returns description of get_block_content() result value.
      *
-     * @return \external_description
+     * @return external_description
      */
     public static function get_block_content_returns() {
-        return new \external_single_structure([
-            'html' => new \external_value(PARAM_RAW),
-            'scripts' => new \external_value(PARAM_RAW),
-            'layoutclass' => new \external_value(PARAM_TEXT, 'Layout class'),
+        return new external_single_structure([
+            'html' => new external_value(PARAM_RAW),
+            'scripts' => new external_value(PARAM_RAW),
+            'layoutclass' => new external_value(PARAM_TEXT, 'Layout class'),
         ]);
     }
 
@@ -270,12 +320,12 @@ class external extends external_api {
 
     /**
      * Describes the parameters for submit_create_group_form webservice.
-     * @return \external_function_parameters
+     * @return external_function_parameters
      */
     public static function submit_preferences_form_parameters() {
-        return new \external_function_parameters([
-            'contextid' => new \external_value(PARAM_INT, 'The context id for the block'),
-            'jsonformdata' => new \external_value(PARAM_RAW, 'The form data encoded as a json array'),
+        return new external_function_parameters([
+            'contextid' => new external_value(PARAM_INT, 'The context id for the block'),
+            'jsonformdata' => new external_value(PARAM_RAW, 'The form data encoded as a json array'),
         ]);
     }
 
@@ -299,15 +349,18 @@ class external extends external_api {
         ]);
 
         $context = \context::instance_by_id($params['contextid'], MUST_EXIST);
+        $blockinstance = block_dash_get_block_instance_by_context($context);
 
         self::validate_context($context);
         require_capability('block/dash:addinstance', $context);
+        $block = block_instance('dash', $blockinstance);
+        if (!block_dash_user_can_edit_block($block)) {
+            throw new \required_capability_exception($context, 'moodle/block:edit', 'nopermissions', '');
+        }
 
         $serialiseddata = json_decode($params['jsonformdata']);
         $data = [];
         parse_str($serialiseddata, $data);
-        $blockinstance = $DB->get_record('block_instances', ['id' => $context->instanceid]);
-        $block = block_instance($blockinstance->blockname, $blockinstance);
         if (!empty($block->config)) {
             $config = clone($block->config);
         } else {
@@ -323,6 +376,14 @@ class external extends external_api {
         }
 
         if (isset($data['config_data_source_idnumber'])) {
+            // A block gets only the data sources and widgets its edit form would offer this user.
+            $current = $config->data_source_idnumber ?? null;
+            if (
+                $data['config_data_source_idnumber'] !== $current
+                && !in_array($data['config_data_source_idnumber'], block_dash_choosable_data_sources($context), true)
+            ) {
+                throw new \required_capability_exception($context, 'block/dash:managedatasource', 'nopermissions', '');
+            }
             $config->data_source_idnumber = $data['config_data_source_idnumber'];
             $datasource = data_source_factory::build_data_source(
                 $config->data_source_idnumber,
@@ -337,6 +398,14 @@ class external extends external_api {
 
         $configpreferences = $data['config_preferences'];
         $config->preferences = self::recursive_config_merge($config->preferences, $configpreferences, '');
+
+        // With the new preferences, such as all courses instead of this course, the user must still be one who may
+        // choose the data source.
+        $block->config = $config;
+        $datasource = block_builder::create($block)->get_configuration()->get_data_source();
+        if ($datasource && !$datasource->can_configure()) {
+            throw new \required_capability_exception($context, 'block/dash:managedatasource', 'nopermissions', '');
+        }
         $block->instance_config_save($config);
 
         return [
@@ -402,12 +471,12 @@ class external extends external_api {
     /**
      * Returns description of method result value.
      *
-     * @return \external_description
+     * @return external_description
      * @since Moodle 3.0
      */
     public static function submit_preferences_form_returns() {
-        return new \external_single_structure([
-            'validationerrors' => new \external_value(PARAM_BOOL, 'Were there validation errors', VALUE_REQUIRED),
+        return new external_single_structure([
+            'validationerrors' => new external_value(PARAM_BOOL, 'Were there validation errors', VALUE_REQUIRED),
         ]);
     }
 

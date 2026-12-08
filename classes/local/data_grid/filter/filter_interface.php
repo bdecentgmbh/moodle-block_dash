@@ -26,6 +26,7 @@ namespace block_dash\local\data_grid\filter;
 
 use moodleform;
 use MoodleQuickForm;
+
 /**
  * A filter will limit a result set.
  *
@@ -137,6 +138,14 @@ interface filter_interface {
      * @param mixed $value Raw value (most likely from form submission).
      */
     public function set_raw_value($value);
+
+    /**
+     * Whether a viewer may filter by this value.
+     *
+     * @param mixed $value Raw value (most likely from form submission).
+     * @return bool
+     */
+    public function is_valid_value($value): bool;
 
     /**
      * Check if a user value was set.

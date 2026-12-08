@@ -25,6 +25,7 @@
 namespace block_dash\local\layout;
 
 use block_dash\local\data_source\data_source_interface;
+
 /**
  * Responsible for creating layouts on request.
  *

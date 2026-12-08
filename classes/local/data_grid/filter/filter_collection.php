@@ -26,6 +26,7 @@ namespace block_dash\local\data_grid\filter;
 
 use moodleform;
 use MoodleQuickForm;
+
 /**
  * Container for a collection of filters.
  *
@@ -164,7 +165,7 @@ class filter_collection implements filter_collection_interface {
      *
      * @param string $name
      * @param mixed $value
-     * @return bool
+     * @return bool False if the value was not applied, for example because the filter does not offer it.
      */
     public function apply_filter($name, $value) {
         // Don't apply empty values.
@@ -173,12 +174,34 @@ class filter_collection implements filter_collection_interface {
         }
         foreach ($this->filters as $filter) {
             if ($filter->get_name() == $name) {
+                if (!$filter->is_valid_value($value)) {
+                    return false;
+                }
                 $filter->set_raw_value($value);
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Applies the values of a filter form as the block's JavaScript sends them: a JSON list of names and values.
+     *
+     * Anything else in the data is ignored.
+     *
+     * @param string $json
+     */
+    public function apply_filter_form_data(string $json): void {
+        $filters = json_decode($json, true);
+        if (!is_array($filters)) {
+            return;
+        }
+        foreach ($filters as $filter) {
+            if (is_array($filter) && isset($filter['name'], $filter['value']) && is_string($filter['name'])) {
+                $this->apply_filter($filter['name'], $filter['value']);
+            }
+        }
     }
 
     /**

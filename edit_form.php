@@ -216,13 +216,15 @@ class block_dash_edit_form extends block_edit_form {
         // Restrict access.
         $mform->addElement('header', 'restrictaccessheading', get_string('restrictaccessheading', 'block_dash'));
 
-        // Operator for restrict access.
-        $strrequired = get_string('required');
+        // Operator for restrict access. Not required: a select always has a value, and a required field would keep the
+        // section expanded on every block. Without a stored value, the block applies Any, see
+        // block_dash::verify_access_restrictions().
         $mform->addElement('select', 'config_restrict_operator', get_string('restrict_operator', 'block_dash'), [
             1 => get_string('any'),
             2 => get_string('all'),
         ]);
-        $mform->addRule('config_restrict_operator', $strrequired, 'required', null, 'client');
+        $mform->setDefault('config_restrict_operator', 1);
+        $mform->setType('config_restrict_operator', PARAM_INT);
 
         // Add by cohorts as autocomplete element.
         $cohortslist = \cohort_get_all_cohorts(0, 0);
@@ -374,6 +376,78 @@ class block_dash_edit_form extends block_edit_form {
     }
 
     /**
+     * Load the block's background image into the draft area of its file manager.
+     *
+     * Without this the file manager opens empty, and saving the form again saves the empty draft area over the
+     * stored image. The configuration only holds the draft item id of an earlier form, which is copied into
+     * config_backgroundimage by the parent, so the field gets a new draft area here.
+     *
+     * @param stdClass $defaults
+     * @return stdClass
+     */
+    protected function prepare_defaults(stdClass $defaults): stdClass {
+        $defaults = parent::prepare_defaults($defaults);
+
+        // A block that is being added has no image yet, and only the context of the page.
+        if (!empty($this->block->instance->id)) {
+            $draftitemid = file_get_submitted_draft_itemid('config_backgroundimage');
+            file_prepare_draft_area(
+                $draftitemid,
+                $this->block->context->id,
+                'block_dash',
+                'images',
+                0,
+                ['subdirs' => 0, 'maxfiles' => 1]
+            );
+            $defaults->config_backgroundimage = $draftitemid;
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Refuse a data source or widget that the current user may not choose for this block.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array Errors.
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+
+        // Design values are written into a style element, see block_dash::clean_css_value(). Hidden fields aren't used.
+        $cssvalues = [
+            'config_backgroundgradient' => $data['config_backgroundgradient'] ?? '',
+            'config_headerfootercolor' => $data['config_headerfootercolor'] ?? '',
+        ];
+        if (($data['config_backgroundimage_position'] ?? '') === 'custom') {
+            $cssvalues['config_backgroundimage_customposition'] = $data['config_backgroundimage_customposition'] ?? '';
+        }
+        if (($data['config_backgroundimage_size'] ?? '') === 'custom') {
+            $cssvalues['config_backgroundimage_customsize'] = $data['config_backgroundimage_customsize'] ?? '';
+        }
+        if (!empty($data['config_border_option'])) {
+            $cssvalues['config_border'] = $data['config_border'] ?? '';
+        }
+        foreach (block_dash::CSS_PROPERTIES as $property) {
+            $cssvalues["config_css[$property]"] = $data['config_css'][$property] ?? '';
+        }
+        foreach ($cssvalues as $element => $value) {
+            if (trim((string) $value) !== '' && block_dash::clean_css_value($value) === null) {
+                $errors[$element] = get_string('invalidcssvalue', 'block_dash');
+            }
+        }
+
+        $chosen = $data['config_data_source_idnumber'] ?? null;
+        $current = $this->block->config->data_source_idnumber ?? null;
+        if ($chosen && $chosen !== $current && !in_array($chosen, block_dash_choosable_data_sources($this->block->context), true)) {
+            $errors['datasources'] = get_string('nopermissions', 'error', get_string('datasource', 'block_dash'));
+        }
+
+        return $errors;
+    }
+
+    /**
      * Add available data source groups.
      *
      * @param moodleform $mform
@@ -412,6 +486,44 @@ class block_dash_edit_form extends block_edit_form {
     }
 
     /**
+     * Resolve a widget help declaration into a string identifier and its component.
+     *
+     * Widgets registered via register_widget() may declare help either as
+     * ['name' => ..., 'component' => ...] or as a plain string identifier. A plain
+     * string is looked up in the component owning the widget class first, then in
+     * block_dash, which is where the shipped addons keep their help strings. Both
+     * the identifier and its _help counterpart must exist in the same component,
+     * otherwise no icon is rendered rather than one that debugging() would flag.
+     *
+     * @param array|string $help Help declaration from the widget registration.
+     * @param string $identifier Widget class name the help belongs to.
+     * @return array ['name' => string, 'component' => string], or empty if unresolvable.
+     */
+    protected static function resolve_widget_help($help, $identifier) {
+        if (is_array($help)) {
+            return $help;
+        }
+
+        if (empty($help)) {
+            return [];
+        }
+
+        $stringmanager = get_string_manager();
+        $owner = explode('\\', ltrim($identifier, '\\'))[0];
+
+        foreach ([$owner, 'block_dash'] as $component) {
+            if (
+                $stringmanager->string_exists($help, $component)
+                && $stringmanager->string_exists($help . '_help', $component)
+            ) {
+                return ['name' => $help, 'component' => $component];
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * Data features list.
      *
      * @param \moodleform $mform
@@ -423,7 +535,8 @@ class block_dash_edit_form extends block_edit_form {
         global $OUTPUT;
         // Group of datasources.
         if (has_capability('block/dash:managedatasource', $context)) {
-            $datasources = data_source_factory::get_data_source_form_options();
+            // Only data sources this user may choose: those with sensitive data need access to that data.
+            $datasources = block_dash_choosable_data_source_options($context, 'datasource');
             // Description of the datasources.
             $group[] = $mform->createElement(
                 'html',
@@ -450,7 +563,7 @@ class block_dash_edit_form extends block_edit_form {
 
         // Widgets data source.
         if (has_capability('block/dash:managewidget', $context)) {
-            $widgetlist = data_source_factory::get_data_source_form_options('widget');
+            $widgetlist = block_dash_choosable_data_source_options($context, 'widget');
             $widgets[] = $mform->createElement(
                 'html',
                 html_writer::tag('p', get_string('widgetsdesc', 'block_dash'), ['class' => 'dash-source-desc'])
@@ -460,11 +573,11 @@ class block_dash_edit_form extends block_edit_form {
                 if (block_dash_visible_addons($id)) {
                     $widgets[] = $mform->createElement('html', html_writer::start_div('datasource-item'));
                     $widgets[] = $mform->createElement('radio', 'config_data_source_idnumber', '', $source['name'], $id);
-                    if ($source['help']) {
+                    if ($help = self::resolve_widget_help($source['help'], $id)) {
                         $widgets[] = $mform->createElement('html', $OUTPUT->help_icon(
-                            $source['help'],
-                            'block_dash',
-                            $source['help']
+                            $help['name'],
+                            $help['component'],
+                            $help['name']
                         ));
                     }
                     $widgets[] = $mform->createElement('html', html_writer::end_div());
@@ -476,36 +589,23 @@ class block_dash_edit_form extends block_edit_form {
             $mform->addHelpButton('widgets', 'readymatewidgets', 'block_dash');
         }
 
-        $contentaddon = 0;
-
-        // Content layout.
-        if (block_dash_has_pro()) {
-            $contentaddon = get_config('dashaddon_content', 'enabled');
-        }
-
-        if ($contentaddon && !in_array('content', block_dash_disabled_addons_list())) {
-            $customfeatures = data_source_factory::get_data_source_form_options('custom');
-            if ($customfeatures) {
-                foreach ($customfeatures as $id => $source) {
-                    if ($id::has_capbility($context)) {
-                        $id::get_features_config($mform, $source);
-                        $showcustom = true;
-                    }
-                }
-                if (isset($showcustom)) {
-                    $page->requires->js_amd_inline('require(["jquery"], function($) {
-                            $("body").on("change", "[data-target=\"subsource-config\"] [type=radio]", function(e) {
-                                var subConfig;
-                                if (subConfig = e.target.closest("[data-target=\"subsource-config\"]")) {
-                                    if (subConfig.parentNode !== null) {
-                                        var data = subConfig.parentNode.querySelector("[name=\"config_data_source_idnumber\"]");
-                                        data.click(); // = true;
-                                    }
-                                }
-                            });
-                        })');
-                }
+        // Content layout: the custom features this user may choose, the same that saving the block accepts.
+        $customfeatures = block_dash_choosable_data_source_options($context, 'custom');
+        if ($customfeatures) {
+            foreach ($customfeatures as $id => $source) {
+                $id::get_features_config($mform, $source);
             }
+            $page->requires->js_amd_inline('require(["jquery"], function($) {
+                    $("body").on("change", "[data-target=\"subsource-config\"] [type=radio]", function(e) {
+                        var subConfig;
+                        if (subConfig = e.target.closest("[data-target=\"subsource-config\"]")) {
+                            if (subConfig.parentNode !== null) {
+                                var data = subConfig.parentNode.querySelector("[name=\"config_data_source_idnumber\"]");
+                                data.click(); // = true;
+                            }
+                        }
+                    });
+                })');
         }
     }
 

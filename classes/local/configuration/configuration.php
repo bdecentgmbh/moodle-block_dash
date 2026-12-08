@@ -25,6 +25,7 @@
 namespace block_dash\local\configuration;
 
 use block_dash\local\data_source\data_source_factory;
+
 /**
  * Configuration helps with building block instance content.
  *

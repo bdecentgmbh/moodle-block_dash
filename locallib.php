@@ -53,6 +53,9 @@ class create_group extends moodleform {
         $courses = enrol_get_my_courses();
         $courselist = [];
         foreach ($courses as $course) {
+            if (!\block_dash\local\widget\groups\access::can_create_group($course->id)) {
+                continue;
+            }
             $courseelement = (class_exists('\core_course_list_element'))
             ? new \core_course_list_element($course) : new \course_in_list($course);
             $courselist[$course->id] = $courseelement->get_formatted_fullname();

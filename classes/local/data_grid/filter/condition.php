@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\filter;
+
 /**
  * A condition is a filter that is always applied.
  *
@@ -45,6 +46,16 @@ class condition extends filter {
      */
     public function is_applied() {
         return true;
+    }
+
+    /**
+     * Conditions are set in the block configuration, not by viewers.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public function is_valid_value($value): bool {
+        return false;
     }
 
     /**

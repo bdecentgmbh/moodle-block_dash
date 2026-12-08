@@ -95,7 +95,7 @@ define(['jquery', 'core/str', 'core/modal', 'core/modal_save_cancel', 'core/moda
                         var formdatastr = new URLSearchParams(formdata).toString();
                         var promises = AJAX.call([{
                             methodname: 'block_dash_groups_add_members',
-                            args: { formdata: formdatastr }
+                            args: { contextid: contextID, formdata: formdatastr }
                         }]);
 
                         promises[0].done((response) => {
@@ -136,7 +136,9 @@ define(['jquery', 'core/str', 'core/modal', 'core/modal_save_cancel', 'core/moda
                         }).catch(Notification.exception);
                         modal.show();
 
-                        Str.get_string('confirmleavegroup', 'block_dash', groupname).then((html) => {
+                        // The group name is text; the confirmation string is HTML.
+                        var escapedname = $('<div>').text(groupname).html();
+                        Str.get_string('confirmleavegroup', 'block_dash', escapedname).then((html) => {
                             modal.setBody(html);
                             return html;
                         }).catch(Notification.exception);
@@ -145,7 +147,7 @@ define(['jquery', 'core/str', 'core/modal', 'core/modal_save_cancel', 'core/moda
                             e.preventDefault();
                             var promises = AJAX.call([{
                                 methodname: 'block_dash_groups_leave_group',
-                                args: { groupid: group }
+                                args: { contextid: contextID, groupid: group }
                             }]);
 
                             promises[0].done((response) => {
@@ -231,7 +233,7 @@ define(['jquery', 'core/str', 'core/modal', 'core/modal_save_cancel', 'core/moda
                         var formdatastr = new URLSearchParams(formdata).toString();
                         var promises = AJAX.call([{
                             methodname: 'block_dash_groups_create_group',
-                            args: { formdata: formdatastr }
+                            args: { contextid: contextID, formdata: formdatastr }
                         }]);
 
                         promises[0].done((response) => {

@@ -23,6 +23,7 @@
  */
 
 namespace block_dash\local\data_grid\field\attribute;
+
 /**
  * Transforms seconds to format.
  *

@@ -359,26 +359,41 @@ function block_dash_user_can_edit_block(block_base $block): bool {
 }
 
 /**
- * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
+ * Data sources, widgets and custom features the current user may choose for a block, as its edit form offers them.
+ *
+ * Custom features, such as Content, come with the Content add-on of Dash Pro: they count while that add-on is enabled,
+ * for users the feature itself allows.
  *
  * @param context $context The block context.
- * @param string $type '' for data sources and widgets, 'datasource' or 'widget' for one kind only.
+ * @param string $type '' for all, 'datasource', 'widget' or 'custom' for one kind only.
  * @return array Identifier => form option of the data source.
  */
 function block_dash_choosable_data_source_options(context $context, string $type = ''): array {
+    $factory = \block_dash\local\data_source\data_source_factory::class;
     $options = [];
-    if ($type !== 'widget' && has_capability('block/dash:managedatasource', $context)) {
-        $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options();
+    if (($type === '' || $type === 'datasource') && has_capability('block/dash:managedatasource', $context)) {
+        $options += $factory::get_data_source_form_options();
     }
-    if ($type !== 'datasource' && has_capability('block/dash:managewidget', $context)) {
-        $options += \block_dash\local\data_source\data_source_factory::get_data_source_form_options('widget');
+    if (($type === '' || $type === 'widget') && has_capability('block/dash:managewidget', $context)) {
+        $options += $factory::get_data_source_form_options('widget');
     }
 
     foreach (array_keys($options) as $identifier) {
         // Data sources with sensitive data are only for those who could see that data themselves.
-        $datasource = \block_dash\local\data_source\data_source_factory::build_data_source($identifier, $context);
+        $datasource = $factory::build_data_source($identifier, $context);
         if (!block_dash_visible_addons($identifier) || ($datasource && !$datasource->can_configure())) {
             unset($options[$identifier]);
+        }
+    }
+
+    if (
+        ($type === '' || $type === 'custom') && block_dash_has_pro() && get_config('dashaddon_content', 'enabled')
+        && !in_array('content', block_dash_disabled_addons_list())
+    ) {
+        foreach ($factory::get_data_source_form_options('custom') as $identifier => $option) {
+            if (class_exists($identifier) && $identifier::has_capbility($context)) {
+                $options[$identifier] = $option;
+            }
         }
     }
 
@@ -386,7 +401,7 @@ function block_dash_choosable_data_source_options(context $context, string $type
 }
 
 /**
- * Data sources and widgets the current user may choose for a block, as the block's edit form offers them.
+ * Data sources, widgets and custom features the current user may choose for a block, as its edit form offers them.
  *
  * @param context $context The block context.
  * @return string[] Identifiers.

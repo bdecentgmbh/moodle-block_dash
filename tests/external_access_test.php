@@ -132,6 +132,67 @@ final class external_access_test extends \advanced_testcase {
         }
     }
 
+    /**
+     * The Content feature of Dash Pro, or skips the test without it.
+     *
+     * @return string Identifier of the feature.
+     */
+    protected function content_feature(): string {
+        $content = 'dashaddon_content\\local\\block_dash\\content_customtype';
+        if (!class_exists($content)) {
+            $this->markTestSkipped('The Content add-on of Dash Pro is not installed.');
+        }
+        set_config('enabled', 1, 'dashaddon_content');
+        return $content;
+    }
+
+    public function test_preferences_switch_to_the_content_feature(): void {
+        $content = $this->content_feature();
+        $context = $this->create_block();
+        $this->setUser($this->editingteacher);
+
+        $this->assertContains($content, block_dash_choosable_data_sources($context));
+        external::submit_preferences_form($context->id, $this->formdata(['config_data_source_idnumber' => $content]));
+
+        $block = block_instance_by_id($context->instanceid);
+        $this->assertSame($content, $block->config->data_source_idnumber);
+    }
+
+    public function test_preferences_switch_to_the_content_feature_as_admin(): void {
+        $content = $this->content_feature();
+        $context = $this->create_block();
+        $this->setAdminUser();
+
+        external::submit_preferences_form($context->id, $this->formdata(['config_data_source_idnumber' => $content]));
+
+        $block = block_instance_by_id($context->instanceid);
+        $this->assertSame($content, $block->config->data_source_idnumber);
+    }
+
+    public function test_preferences_content_feature_needs_its_capability(): void {
+        $content = $this->content_feature();
+        $context = $this->create_block();
+        $role = $this->getDataGenerator()->create_role();
+        assign_capability('dashaddon/content:managecontent', CAP_PROHIBIT, $role, \context_course::instance($this->course->id));
+        $this->getDataGenerator()->role_assign($role, $this->editingteacher->id, \context_course::instance($this->course->id));
+        $this->setUser($this->editingteacher);
+
+        $this->assertNotContains($content, block_dash_choosable_data_sources($context));
+        $this->expectException(\required_capability_exception::class);
+        external::submit_preferences_form($context->id, $this->formdata(['config_data_source_idnumber' => $content]));
+    }
+
+    public function test_preferences_content_feature_needs_the_addon_enabled(): void {
+        $content = $this->content_feature();
+        set_config('enabled', 0, 'dashaddon_content');
+        $context = $this->create_block();
+        $this->setUser($this->editingteacher);
+
+        $this->assertNotContains($content, block_dash_choosable_data_sources($context));
+        $this->expectException(\required_capability_exception::class);
+        external::submit_preferences_form($context->id, $this->formdata(['config_data_source_idnumber' => $content]));
+    }
+
     public function test_preferences_fragment_needs_permission_to_edit_the_block(): void {
         $context = $this->create_block();
         $this->setUser($this->teacher);

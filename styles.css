@@ -18,6 +18,11 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
 .block_dash .dash-table th {
     white-space: nowrap;
 }
+/** The image on top of a card fills it, with the card's rounded corners at the top. **/
+.block_dash .dash-container .dash-block-content .card-layout-row .card > img.img-responsive {
+    width: 100%;
+    border-radius: var(--bs-card-inner-border-radius, calc(.5rem - 1px)) var(--bs-card-inner-border-radius, calc(.5rem - 1px)) 0 0;
+}
 /** Images in table cells, such as course images, as thumbnails that keep their proportions. **/
 .block_dash .dash-table > tbody > tr > td > img.img-responsive {
     width: auto;
@@ -624,18 +629,6 @@ h5 .completion-card.completed p i {
 .dash-block-content .dash-filters .dash-filter .select2.select2-container {
     max-width: none;
     margin: 0;
-}
-.dash-block-content .dash-filters .dash-filter-buttons,
-.dash-block-content .dash-filters .dash-filter-buttons .sort-by {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem;
-}
-.dash-block-content .dash-filters .dash-filter-buttons .dash-filter-label {
-    margin-right: .25rem;
-    font-size: .875rem;
-    color: var(--bs-secondary-color, #6a737b);
 }
 @media (max-width: 575.98px) {
     .dash-block-content .dash-filters form.filter-form > .dash-filter-select,

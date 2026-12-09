@@ -34,6 +34,7 @@ use block_dash\local\widget\courseteam\courseteam_widget;
  * @covers     \block_dash\local\data_grid\filter\current_course_condition
  * @covers     \block_dash\local\data_grid\filter\current_course_context_condition
  * @covers     \block_dash\external::get_block_content
+ * @covers     \block_dash\external::get_block_pagination
  */
 final class page_course_test extends \advanced_testcase {
     /**
@@ -177,10 +178,46 @@ final class page_course_test extends \advanced_testcase {
             $categorycontext->id,
             '',
             0,
-            false,
             $course->id
         );
         $this->assertEquals($course->id, $PAGE->course->id);
         $this->assertStringNotContainsString(get_string('widget:courseteam:nocourse', 'block_dash'), $result['html']);
+    }
+
+    /**
+     * The web services take the page's course as browsers send it: by name, after the other parameters, so that it
+     * isn't taken for another argument of the functions.
+     */
+    public function test_web_services_page_course(): void {
+        $this->resetAfterTest();
+
+        $category = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $category->id]);
+        $categorycontext = \context_coursecat::instance($category->id);
+        $block = $this->create_block(users_data_source::class, $categorycontext, $course);
+        $this->setAdminUser();
+
+        foreach ([SITEID, $course->id] as $pagecourse) {
+            $args = [
+                'block_instance_id' => $block->instance->id,
+                'filter_form_data' => '[]',
+                'page' => 0,
+                'sort_field' => null,
+                'sort_direction' => null,
+                'pagelayout' => 'mydashboard',
+                'pagecontext' => $categorycontext->id,
+                'gallery_item' => '',
+                'context_id' => 0,
+                'page_course' => $pagecourse,
+            ];
+            $content = \core_external\external_api::call_external_function('block_dash_get_block_content', $args);
+            $this->assertFalse($content['error'], json_encode($content['exception'] ?? null));
+            $this->assertArrayHasKey('scripts', $content['data']);
+            $this->assertStringContainsString('dash-table', $content['data']['html'], 'The whole block, not only its paging.');
+
+            $paging = \core_external\external_api::call_external_function('block_dash_get_block_pagination', $args);
+            $this->assertFalse($paging['error'], json_encode($paging['exception'] ?? null));
+            $this->assertStringNotContainsString('dash-table', $paging['data']['html']);
+        }
     }
 }

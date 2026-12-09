@@ -104,8 +104,8 @@ class external extends external_api {
             $pagecontext,
             $galleryitem,
             $contextid,
-            true,
-            $pagecourse
+            $pagecourse,
+            true
         );
     }
 
@@ -207,8 +207,9 @@ class external extends external_api {
      * @param int $pagecontext
      * @param string $galleryitem Shortname of an embedded gallery item, rendered instead of a block.
      * @param int $contextid Context the gallery item is embedded in.
-     * @param bool $returnpagination If true, only return the pagination html.
      * @param int $pagecourse Course of the page the block is shown on, where the page's context is outside it.
+     * @param bool $returnpagination If true, only return the pagination html. Not a parameter of the web service, so it
+     *     comes after them all: the web service passes its parameters in the order of get_block_content_parameters().
      *
      * @return array
      * @throws \coding_exception
@@ -226,8 +227,8 @@ class external extends external_api {
         $pagecontext = 0,
         $galleryitem = '',
         $contextid = 0,
-        $returnpagination = false,
-        $pagecourse = 0
+        $pagecourse = 0,
+        $returnpagination = false
     ) {
         global $PAGE, $DB, $OUTPUT, $SITE;
 

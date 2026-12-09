@@ -120,9 +120,7 @@ export const bindPicker = (root, render, onSelect) => {
                 return (type === 'thispage' && data.thispage === '1') || (type === 'starred' && data.starred === '1')
                     || (type === 'kind' && data.kind === value) || (type === 'purpose' && purposes.includes(value));
             });
-            // The rows are flex boxes, whose display utility overrides the hidden attribute.
             row.hidden = !visible;
-            row.classList.toggle('d-none', !visible);
             shown += visible ? 1 : 0;
         });
         const empty = root.querySelector('[data-chooser-empty]');

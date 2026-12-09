@@ -632,6 +632,7 @@ h5 .completion-card.completed p i {
     max-width: none;
     margin: 0;
 }
+
 @media (max-width: 575.98px) {
     .dash-block-content .dash-filters form.filter-form > .dash-filter-select,
     .dash-block-content .dash-filters form.filter-form > .dash-filter-date {

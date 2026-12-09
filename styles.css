@@ -19,7 +19,9 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
     white-space: nowrap;
 }
 /** The image on top of a card fills it, with the card's rounded corners at the top. **/
-.block_dash .dash-container .dash-block-content .card-layout-row .card > img.img-responsive {
+.block_dash .dash-container .dash-block-content .card-layout-row .card > img.img-responsive,
+.block_dash .dash-container .dash-block-content .card-layout-row .card > a > img.img-responsive {
+    display: block;
     width: 100%;
     border-radius: var(--bs-card-inner-border-radius, calc(.5rem - 1px)) var(--bs-card-inner-border-radius, calc(.5rem - 1px)) 0 0;
 }

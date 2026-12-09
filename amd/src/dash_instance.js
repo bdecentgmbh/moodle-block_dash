@@ -142,8 +142,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 var prevVal = select.val();
                 // Remove checked is already checked.
                 if (elem.hasClass('is-checked')) {
-                    elem.removeClass('is-checked');
-                    elem.removeClass('btn-primary');
+                    elem.removeClass('is-checked btn-primary').addClass('btn-outline-secondary').attr('aria-pressed', 'false');
                     if (select.prop('multiple')) {
                         var index = prevVal.indexOf(value.toString());
                         if (index > -1) {
@@ -152,8 +151,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                         }
                     }
                 } else {
-                    elem.addClass('is-checked');
-                    elem.addClass('btn-primary');
+                    elem.addClass('is-checked btn-primary').removeClass('btn-outline-secondary').attr('aria-pressed', 'true');
                     if (select.prop('multiple')) {
                         prevVal.push(value);
                         value = prevVal;
@@ -291,6 +289,8 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 }
                 $(element).select2({
                     dropdownParent: this.getRoot(),
+                    // The filter bar sizes each filter; the box fills it.
+                    width: '100%',
                     allowClear: true,
                     theme: 'bootstrap4',
                     placeholder: placeholder

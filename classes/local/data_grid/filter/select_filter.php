@@ -250,7 +250,7 @@ abstract class select_filter extends filter {
             'options' => $newoptions,
             'multiple' => true,
             'tabs' => $tags,
-            'label' => $selectlabel ?? '',
+            'label' => $selectlabel ?? $this->get_label(),
         ]);
     }
 }

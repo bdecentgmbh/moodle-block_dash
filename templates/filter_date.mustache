@@ -15,19 +15,24 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template local_dash/filter_date
+    @template block_dash/filter_date
+
+    A date filter of a block's filter bar. Its label shows in the empty field.
 
     Example context (json):
     {
-        "sitefullname": "Moodle - 311",
-		"courseurl": "https://localhost/moodle/course/view.php?id=2"
+        "name": "c_startdate",
+        "label": "Start date",
+        "value": ""
     }
 }}
-<div class="sort-group">
-<span>{{label}}</span>
-<input
-    type="text"
-    name="{{#name}}{{name}}{{/name}}{{^name}}name{{/name}}"
-    class="form-control filter-form-control datepicker"
-    value="{{value}}">
+<div class="sort-group dash-filter dash-filter-date">
+    <input
+        type="text"
+        name="{{#name}}{{name}}{{/name}}{{^name}}name{{/name}}"
+        class="form-control filter-form-control datepicker"
+        placeholder="{{label}}"
+        aria-label="{{label}}"
+        autocomplete="off"
+        value="{{value}}">
 </div>

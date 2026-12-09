@@ -7,11 +7,6 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
     cursor: pointer;
 }
 
-.block_dash .filter-form .filter-form-control {
-    width: auto;
-    display: inline;
-    margin-right: 0.25rem;
-}
 
 .dash-preferences-form .col-form-label {
     font-weight: bold;
@@ -22,6 +17,14 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
 }
 .block_dash .dash-table th {
     white-space: nowrap;
+}
+/** Images in table cells, such as course images, as thumbnails that keep their proportions. **/
+.block_dash .dash-table > tbody > tr > td > img.img-responsive {
+    width: auto;
+    height: auto;
+    max-width: 8rem;
+    max-height: 4.5rem;
+    border-radius: .25rem;
 }
 
 /** Position background image nicely **/
@@ -603,13 +606,42 @@ h5 .completion-card.completed p i {
 .block_dash.block .card-body .dash-block-content .downloadreport {
     text-align: right;
 }
-.dash-block-content .dash-filters form.filter-form:after {
-    content: '';
-    display: block;
-    clear: both;
+/** Filter bar: the filters in one row, wrapping when there are many or the block is narrow. **/
+.dash-block-content .dash-filters form.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
 }
 .dash-block-content .dash-filters form.filter-form > * {
-    margin: 10px;
+    margin: 0;
+}
+.dash-block-content .dash-filters form.filter-form > .dash-filter-select,
+.dash-block-content .dash-filters form.filter-form > .dash-filter-date {
+    flex: 0 1 15rem;
+    min-width: 10rem;
+}
+.dash-block-content .dash-filters .dash-filter .select2.select2-container {
+    max-width: none;
+    margin: 0;
+}
+.dash-block-content .dash-filters .dash-filter-buttons,
+.dash-block-content .dash-filters .dash-filter-buttons .sort-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+}
+.dash-block-content .dash-filters .dash-filter-buttons .dash-filter-label {
+    margin-right: .25rem;
+    font-size: .875rem;
+    color: var(--bs-secondary-color, #6a737b);
+}
+@media (max-width: 575.98px) {
+    .dash-block-content .dash-filters form.filter-form > .dash-filter-select,
+    .dash-block-content .dash-filters form.filter-form > .dash-filter-date {
+        flex: 1 1 calc(50% - .25rem);
+    }
 }
 .block_dash-info-element .course-info-block .right-block .info-block .accordion-block .card-body {
     padding-top: 0;
@@ -692,13 +724,6 @@ h5:before,
 .section-action {
     opacity: .5;
 }
-.dash-block-content .dash-filters form.filter-form > .sort-group .filter-form-control {
-    max-width: 300px;
-    border: 1px solid #ced4da;
-}
-.dash-block-content .dash-filters form.filter-form > .sort-group button {
-    margin-bottom: 10px;
-}
 
 @media (min-width: 1400px) {
     .block_dash-info-element .course-info-block .left-block .img-block {
@@ -737,14 +762,6 @@ h5:before,
     }
 }
 
-@media (min-width: 767px) {
-    .dash-block-content .dash-filters form.filter-form > .sort-group {
-        width: 47%;
-        vertical-align: top;
-        display: inline-flex;
-        flex-direction: column;
-    }
-}
 
 @media (max-width: 767px) {
     .block_dash-info-element .course-info-block .row {

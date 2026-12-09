@@ -135,27 +135,10 @@ class mylearning_widget extends abstract_widget {
      * @throws \moodle_exception
      */
     public function courseimage($course) {
-        global $DB, $CFG;
-
-        require_once("$CFG->dirroot/course/lib.php");
+        global $DB;
 
         if ($course = $DB->get_record('course', ['id' => $course->id])) {
-            $image = \core_course\external\course_summary_exporter::get_course_image($course);
-
-            if ($image == '') {
-                $courseimage = get_config('local_dash', 'courseimage');
-                if ($courseimage != '') {
-                    $image = moodle_url::make_pluginfile_url(
-                        \context_system::instance()->id,
-                        'local_dash',
-                        'courseimage',
-                        null,
-                        null,
-                        $courseimage
-                    );
-                }
-            }
-            return $image;
+            return \block_dash\local\course_image::get_url($course);
         }
 
         return false;

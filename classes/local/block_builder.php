@@ -175,29 +175,38 @@ class block_builder {
                 $form = new \block_dash\form\block_dash_featuresform(null, ['block' => $this->blockinstance->context]);
 
                 $desc = html_writer::tag('p', get_string('choosefeature', 'block_dash'));
+                // The classic list of data sources and widgets; dash_instance.js shows it and saves a choice.
+                $classic = html_writer::tag('div', $desc . $form->render(), ['class' => 'dash-configuration-form hide']);
 
-                $import = '';
                 if ($this->blockinstance->user_can_edit()) {
-                    $buttons = '';
-                    $actions = ['block_dash-gallery-choose' => 'gallerychoose', 'block_dash-import' => 'importfromfile'];
-                    foreach ($actions as $action => $label) {
-                        $buttons .= html_writer::tag('button', get_string($label, 'block_dash'), [
-                            'type' => 'button',
-                            'class' => 'btn btn-secondary btn-sm ms-2',
-                            'data-action' => $action,
-                            'data-blockid' => $this->blockinstance->instance->id,
-                        ]);
+                    // The feature chooser: suggestions for the kind of page, the full chooser, import, the classic list.
+                    $page = $this->blockinstance->page;
+                    $place = chooser::get_place($page);
+                    $items = chooser::get_items($this->blockinstance->context->get_parent_context());
+                    $suggestions = chooser::export_items(chooser::get_suggestions($place, $items), $place);
+                    $blockid = $this->blockinstance->instance->id;
+                    foreach ($suggestions as &$suggestion) {
+                        $suggestion['blockid'] = $blockid;
                     }
-                    $import = html_writer::tag('p', get_string('startfromdesc', 'block_dash') . $buttons, ['class' => 'mt-3']);
-                    $this->blockinstance->page->requires->js_call_amd('block_dash/import_block', 'init');
-                    $this->blockinstance->page->requires->js_call_amd('block_dash/gallery_picker', 'init');
+                    unset($suggestion);
+                    // Keep the order of the recommendations, not the chooser's list order.
+                    usort($suggestions, fn($a, $b) => $a['recommended'] <=> $b['recommended']);
+                    $data['preloaded'] = $OUTPUT->render_from_template('block_dash/chooser_suggestions', [
+                        'blockid' => $blockid,
+                        'place' => $place,
+                        'placelabel' => $suggestions && $place !== chooser::PLACE_OTHER
+                            ? get_string('chooserplace:' . $place, 'block_dash') : '',
+                        'suggestions' => $suggestions,
+                        'canimport' => true,
+                        'classic' => $classic,
+                        'datatoggle' => $CFG->branch >= 500 ? 'data-bs-toggle' : 'data-toggle',
+                        'datatarget' => $CFG->branch >= 500 ? 'data-bs-target' : 'data-target',
+                    ]);
+                    $page->requires->js_call_amd('block_dash/import_block', 'init');
+                    $page->requires->js_call_amd('block_dash/gallery_picker', 'init');
+                } else {
+                    $data['preloaded'] = $classic;
                 }
-
-                $data['preloaded'] = html_writer::tag(
-                    'div',
-                    $desc . $form->render() . $import,
-                    ['class' => 'dash-configuration-form hide']
-                );
                 $text .= $OUTPUT->render_from_template('block_dash/block', $data);
             } else {
                 $text .= \html_writer::tag('p', get_string('editthisblock', 'block_dash'));

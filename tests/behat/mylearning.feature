@@ -38,6 +38,7 @@ Feature: Enable the widget in dash block on the dashboard page and view it's con
     And I navigate to "Appearance > Default Dashboard page" in site administration
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "My learning" "radio"
     And I configure the "New Dash" block
     And I set the following fields to these values:

@@ -17,29 +17,49 @@
 {{!
     @template block_dash/gallery_options
 
-    The gallery items to pick from, for the pickers.
+    The items to pick from in the feature chooser. Each row carries what the chooser's filters look at; the star is a
+    button of its own next to the item.
 
     Context variables required for this template:
-    * items - Items, each with shortname, name, description and source.
+    * items - Items, each with shortname, name, description and source; for the chooser also kind, kindname,
+      productname, purposes, thispage, recommended and starred.
+    * blockid - Block the chooser is open for, which enables the stars.
 
     Example context (json):
     {
+        "blockid": 5,
         "items": [
-            {"shortname": "block_dash:my-learning", "name": "My learning", "description": "Your courses.", "source": "Dash"}
+            {"shortname": "block_dash:due-soon", "name": "Due soon", "description": "What you have to do next.",
+             "source": "Dash", "kind": "ready", "kindname": "Ready-made", "productname": "", "purposes": "tasks",
+             "thispage": true, "recommended": 3, "starred": true}
         ]
     }
 }}
 <div class="list-group" role="listbox" aria-label="{{#str}} gallery, block_dash {{/str}}">
     {{#items}}
-    <button type="button" class="list-group-item list-group-item-action" role="option" aria-selected="false"
-        data-picker-option="{{shortname}}" data-description="{{description}}" data-search="{{name}} {{description}} {{source}}">
-        <span class="d-flex align-items-center">
-            <span class="flex-grow-1">
-                <strong class="d-block">{{name}}</strong>
-                <small class="text-muted">{{source}}</small>
+    <div class="d-flex align-items-center border-bottom" data-picker-row data-kind="{{kind}}" data-purposes="{{purposes}}"
+        data-thispage="{{#thispage}}1{{/thispage}}{{^thispage}}0{{/thispage}}"
+        data-starred="{{#starred}}1{{/starred}}{{^starred}}0{{/starred}}"
+        data-search="{{name}} {{description}} {{source}} {{kindname}} {{productname}}">
+        <button type="button" class="list-group-item list-group-item-action border-0 rounded-0" role="option" aria-selected="false"
+            data-picker-option="{{shortname}}" data-description="{{description}}">
+            <span class="d-flex align-items-center">
+                <span class="flex-grow-1">
+                    <strong class="d-block text-break">{{name}}</strong>
+                    <small class="text-muted">{{#kindname}}{{kindname}}{{/kindname}}{{^kindname}}{{source}}{{/kindname}}{{#productname}} · {{productname}}{{/productname}}</small>
+                </span>
+                {{#recommended}}<span class="badge bg-info badge-info text-dark ms-2 ml-2">{{#str}} choosersuggested, block_dash {{/str}}</span>{{/recommended}}
+                <span class="d-md-none ms-2 ml-2">{{#pix}} i/next, core {{/pix}}</span>
             </span>
-            <span class="d-md-none">{{#pix}} i/next, core {{/pix}}</span>
-        </span>
-    </button>
+        </button>
+        {{#blockid}}
+        <button type="button" class="btn btn-link px-2" data-action="block_dash-chooser-star" data-shortname="{{shortname}}"
+            aria-pressed="{{#starred}}true{{/starred}}{{^starred}}false{{/starred}}"
+            aria-label="{{#str}} chooserstar, block_dash, {{name}} {{/str}}">
+            <span data-star-on {{^starred}}hidden{{/starred}}>{{#pix}} i/star, core {{/pix}}</span>
+            <span data-star-off {{#starred}}hidden{{/starred}}>{{#pix}} i/star-o, core {{/pix}}</span>
+        </button>
+        {{/blockid}}
+    </div>
     {{/items}}
 </div>

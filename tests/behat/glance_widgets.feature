@@ -241,6 +241,7 @@ Feature: Widgets that show the user's own situation at a glance
     And I navigate to "Appearance > Default Dashboard page" in site administration
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Due soon" "radio"
     And I configure the "New Dash" block
     And I set the following fields to these values:
@@ -261,7 +262,7 @@ Feature: Widgets that show the user's own situation at a glance
     Given I log in as "admin"
     And I am on "Course 1" course homepage with editing mode on
     And I add the "Dash" block
-    And I click on "Choose from gallery" "button" in the "New Dash" "block"
+    And I click on "See all features" "button" in the "New Dash" "block"
     And I click on "Course team" "button" in the ".modal-dialog" "css_element"
     And I click on "Use this item" "button" in the ".modal-dialog" "css_element"
     And I should see "Set up from the gallery item \"Course team\"."

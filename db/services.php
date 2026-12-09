@@ -102,6 +102,13 @@ $functions = [
         'ajax'        => true,
     ],
 
+    'block_dash_chooser_star' => [
+        'classname'   => 'block_dash\\external\\chooser_star',
+        'description' => 'Star or unstar an item of the feature chooser for the current user.',
+        'type'        => 'write',
+        'ajax'        => true,
+    ],
+
     'block_dash_gallery_use' => [
         'classname'   => 'block_dash\\external\\gallery_use',
         'description' => 'Copy a gallery item into a Dash block.',

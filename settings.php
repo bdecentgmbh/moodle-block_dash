@@ -119,6 +119,26 @@ if ($ADMIN->fulltree) {
         get_string('suggestusers_desc', 'block_dash')
     ));
 
+    // The feature chooser of new blocks.
+    $settings->add(new admin_setting_heading(
+        'block_dash_chooser_heading',
+        get_string('chooserheading', 'block_dash'),
+        get_string('chooserheading_desc', 'block_dash')
+    ));
+    foreach (\block_dash\local\chooser::DEFAULT_RECOMMENDED as $place => $default) {
+        $settings->add(new \block_dash\admin\setting_chooser_items(
+            'block_dash/chooserrecommended_' . $place,
+            get_string('chooserrecommended:' . $place, 'block_dash'),
+            get_string('chooserrecommended_desc', 'block_dash'),
+            $default
+        ));
+    }
+    $settings->add(new \block_dash\admin\setting_chooser_items(
+        'block_dash/chooserhidden',
+        get_string('chooserhidden', 'block_dash'),
+        get_string('chooserhidden_desc', 'block_dash')
+    ));
+
     $settings->add(new admin_setting_heading(
         'block_dash_standard_terms_heading',
         get_string('standard_terms', 'block_dash'),

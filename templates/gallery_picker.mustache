@@ -21,7 +21,10 @@
 
     Context variables required for this template:
     * hasitems - Whether there are items to choose from.
-    * items - Items, each with shortname, name, description and source.
+    * items - Items, see block_dash/gallery_options.
+    * filters - The feature chooser's filters, each with filter ("thispage", "starred", "kind:…" or "purpose:…"), label
+      and whether it's on.
+    * blockid - Block the chooser is open for.
 
     Example context (json):
     {
@@ -36,7 +39,16 @@
         {{#hasitems}}
         <input type="search" class="form-control mb-2" data-gallery-search
             placeholder="{{#str}} gallerysearch, block_dash {{/str}}" aria-label="{{#str}} gallerysearch, block_dash {{/str}}">
+        {{#filters.0}}
+        <div class="d-flex flex-wrap mb-1" role="group" aria-label="{{#str}} chooserfilters, block_dash {{/str}}">
+            {{#filters}}
+            <button type="button" class="btn btn-sm btn-outline-secondary me-1 mr-1 mb-1{{#on}} active{{/on}}"
+                data-chooser-filter="{{filter}}" aria-pressed="{{#on}}true{{/on}}{{^on}}false{{/on}}">{{label}}</button>
+            {{/filters}}
+        </div>
+        {{/filters.0}}
         {{> block_dash/gallery_options }}
+        <p class="text-muted mt-2" data-chooser-empty hidden>{{#str}} choosernothing, block_dash {{/str}}</p>
         {{/hasitems}}
         {{^hasitems}}
         <p>{{#str}} gallerynoitems, block_dash {{/str}}</p>

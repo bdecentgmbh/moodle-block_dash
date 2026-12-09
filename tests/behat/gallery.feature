@@ -20,7 +20,7 @@ Feature: Gallery of ready-made Dash setups
     And I click on "Save changes" "button" in the ".modal-dialog" "css_element"
     Then I should see "Saved \"Team list\" to the gallery."
     And I add the "Dash" block
-    And I click on "Choose from gallery" "button" in the "New Dash" "block"
+    And I click on "See all features" "button" in the "New Dash" "block"
     And I click on "Team list" "button" in the ".modal-dialog" "css_element"
     And I click on "Use this item" "button" in the ".modal-dialog" "css_element"
     And I should see "Set up from the gallery item \"Team list\"."
@@ -43,6 +43,6 @@ Feature: Gallery of ready-made Dash setups
     And I navigate to "Appearance > Default Dashboard page" in site administration
     And I turn dash block editing mode on
     And I add the "Dash" block
-    And I click on "Choose from gallery" "button" in the "New Dash" "block"
+    And I click on "See all features" "button" in the "New Dash" "block"
     And I should see "Uploaded users" in the ".modal-dialog" "css_element"
     And I should not see "My learning" in the ".modal-dialog" "css_element"

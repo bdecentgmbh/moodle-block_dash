@@ -126,6 +126,14 @@ abstract class gallery_base extends external_api {
             'description' => new external_value(PARAM_TEXT, 'Description'),
             'source' => new external_value(PARAM_TEXT, 'Site, or the shipping plugin\'s name'),
             'previewurl' => new external_value(PARAM_URL, 'Preview image, or empty'),
+            'kind' => new external_value(PARAM_ALPHA, 'ready, build, content or saved', VALUE_OPTIONAL),
+            'product' => new external_value(PARAM_COMPONENT, 'Product of the feature', VALUE_OPTIONAL),
+            'productname' => new external_value(PARAM_TEXT, 'Name of the product, empty for Dash Basic', VALUE_OPTIONAL),
+            'purposes' => new external_value(PARAM_TEXT, 'Purposes, separated by spaces', VALUE_OPTIONAL),
+            'thispage' => new external_value(PARAM_BOOL, 'Whether it fits the kind of page', VALUE_OPTIONAL),
+            'recommended' => new external_value(PARAM_INT, 'Position among the suggestions for the page, or 0', VALUE_OPTIONAL),
+            'starred' => new external_value(PARAM_BOOL, 'Whether the user starred it', VALUE_OPTIONAL),
+            'kindname' => new external_value(PARAM_TEXT, 'Name of the kind', VALUE_OPTIONAL),
         ]));
     }
 
@@ -137,8 +145,9 @@ abstract class gallery_base extends external_api {
      * @return item
      */
     protected static function get_usable_item(string $shortname, \context $context): item {
-        $item = gallery::get_item($shortname);
-        if (!$item || !$item->can_use($context)) {
+        // A gallery item, or a data source or widget the feature chooser offers as an item.
+        $item = \block_dash\local\chooser::get_item($shortname, $context);
+        if (!$item) {
             throw new \moodle_exception('galleryerrornotusable', 'block_dash');
         }
         return $item;

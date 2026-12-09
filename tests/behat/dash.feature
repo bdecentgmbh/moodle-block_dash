@@ -174,6 +174,7 @@ Feature: Add a dash to an admin pages
     And I navigate to "Appearance > Default Dashboard page" in site administration
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     And I expand all fieldsets
@@ -192,6 +193,7 @@ Feature: Add a dash to an admin pages
     And I am on site homepage
     And I turn editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     Then I should not see "Course completion"

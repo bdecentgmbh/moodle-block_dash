@@ -30,7 +30,7 @@ import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
 import Notification from 'core/notification';
 import Templates from 'core/templates';
-import {getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 
 let initialised = false;
 
@@ -104,15 +104,100 @@ export const bindPicker = (root, render, onSelect) => {
         }).catch(Notification.exception);
     });
 
+    // Search and the chooser's filters together decide which rows show.
     const search = root.querySelector('[data-gallery-search]');
-    if (search) {
-        search.addEventListener('input', () => {
-            const query = search.value.trim().toLowerCase();
-            root.querySelectorAll('[data-picker-option]').forEach((option) => {
-                option.hidden = query !== '' && !option.dataset.search.toLowerCase().includes(query);
+    const filter = () => {
+        const query = search ? search.value.trim().toLowerCase() : '';
+        const on = [...root.querySelectorAll('[data-chooser-filter][aria-pressed="true"]')].map((b) => b.dataset.chooserFilter);
+        let shown = 0;
+        root.querySelectorAll('[data-picker-option]').forEach((option) => {
+            const row = option.closest('[data-picker-row]') || option;
+            const data = row.dataset;
+            const text = (data.search || option.dataset.search || '').toLowerCase();
+            const visible = (query === '' || text.includes(query)) && on.every((f) => {
+                const [type, value] = f.split(':');
+                const purposes = (data.purposes || '').split(' ');
+                return (type === 'thispage' && data.thispage === '1') || (type === 'starred' && data.starred === '1')
+                    || (type === 'kind' && data.kind === value) || (type === 'purpose' && purposes.includes(value));
             });
+            // The rows are flex boxes, whose display utility overrides the hidden attribute.
+            row.hidden = !visible;
+            row.classList.toggle('d-none', !visible);
+            shown += visible ? 1 : 0;
         });
-    }
+        const empty = root.querySelector('[data-chooser-empty]');
+        if (empty) {
+            empty.hidden = shown > 0;
+        }
+    };
+    search?.addEventListener('input', filter);
+    root.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-chooser-filter]');
+        if (!chip) {
+            return;
+        }
+        const pressed = chip.getAttribute('aria-pressed') !== 'true';
+        // Kinds and purposes are one at a time each.
+        const group = chip.dataset.chooserFilter.split(':')[0];
+        if (pressed && (group === 'kind' || group === 'purpose')) {
+            root.querySelectorAll(`[data-chooser-filter^="${group}:"]`).forEach((other) => {
+                other.setAttribute('aria-pressed', 'false');
+                other.classList.remove('active');
+            });
+        }
+        chip.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        chip.classList.toggle('active', pressed);
+        filter();
+    });
+    filter();
+};
+
+/**
+ * The chooser's filters: this page (on), starred, the kinds and the purposes.
+ *
+ * @param {string} place Kind of page the block is on, or empty.
+ * @returns {Promise<Array>}
+ */
+const getFilters = async(place) => {
+    const kinds = ['ready', 'build', 'content', 'saved'];
+    const purposes = ['courses', 'tasks', 'people', 'progress', 'reports'];
+    const keys = ['chooserthispage', 'chooserstarred'].concat(
+        kinds.map((k) => 'chooserkind:' + k),
+        purposes.map((p) => 'chooserpurpose:' + p)
+    );
+    const labels = await getStrings(keys.map((key) => ({key, component: 'block_dash'})));
+    const filters = keys.map((key, i) => ({
+        filter: key === 'chooserthispage' ? 'thispage' : key === 'chooserstarred' ? 'starred'
+            : key.replace('chooserkind:', 'kind:').replace('chooserpurpose:', 'purpose:'),
+        label: labels[i],
+        on: key === 'chooserthispage',
+    }));
+    return place && place !== 'other' ? filters : filters.slice(1);
+};
+
+/**
+ * Star or unstar an item, and show it at once; on failure undo it.
+ *
+ * @param {HTMLElement} button
+ * @param {number} blockid
+ */
+const toggleStar = (button, blockid) => {
+    const starred = button.getAttribute('aria-pressed') !== 'true';
+    const show = (on) => {
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        button.querySelector('[data-star-on]').hidden = !on;
+        button.querySelector('[data-star-off]').hidden = on;
+        const row = button.closest('[data-picker-row]');
+        if (row) {
+            row.dataset.starred = on ? '1' : '0';
+        }
+    };
+    show(starred);
+    Ajax.call([{methodname: 'block_dash_chooser_star', args: {blockid, shortname: button.dataset.shortname, starred}}])[0]
+        .catch((error) => {
+            show(!starred);
+            return Notification.exception(error);
+        });
 };
 
 /**
@@ -122,11 +207,15 @@ export const bindPicker = (root, render, onSelect) => {
  */
 const openPicker = async(trigger) => {
     const blockid = parseInt(trigger.dataset.blockid, 10);
-    const {items} = await Ajax.call([{methodname: 'block_dash_gallery_list', args: {blockid}}])[0];
+    const place = trigger.dataset.place || '';
+    const [{items}, filters] = await Promise.all([
+        Ajax.call([{methodname: 'block_dash_gallery_list', args: {blockid, place}}])[0],
+        getFilters(place),
+    ]);
 
     const modal = await ModalSaveCancel.create({
-        title: getString('gallerychoose', 'block_dash'),
-        body: Templates.render('block_dash/gallery_picker', {items, hasitems: items.length > 0}),
+        title: getString(place ? 'choosertitle' : 'gallerychoose', 'block_dash'),
+        body: Templates.render('block_dash/gallery_picker', {items, hasitems: items.length > 0, filters, blockid}),
         buttons: {save: getString('galleryuse', 'block_dash')},
         large: true,
         removeOnClose: true,
@@ -134,6 +223,13 @@ const openPicker = async(trigger) => {
     });
     showWide(modal);
     await modal.getBodyPromise();
+    modal.getRoot()[0].addEventListener('click', (e) => {
+        const star = e.target.closest('[data-action="block_dash-chooser-star"]');
+        if (star) {
+            e.preventDefault();
+            toggleStar(star, blockid);
+        }
+    });
 
     const save = modal.getFooter()[0].querySelector('[data-action="save"]');
     let selected = null;
@@ -184,6 +280,22 @@ export const init = () => {
 
     document.addEventListener('click', (e) => {
         const choose = e.target.closest('[data-action="block_dash-gallery-choose"]');
+        const suggestion = e.target.closest('[data-action="block_dash-chooser-use"]');
+        if (suggestion) {
+            // One of the suggestions in a new block: set it up, as "Use this" in the chooser does.
+            e.preventDefault();
+            suggestion.disabled = true;
+            Ajax.call([{methodname: 'block_dash_gallery_use', args: {
+                blockid: parseInt(suggestion.dataset.blockid, 10),
+                shortname: suggestion.dataset.shortname,
+            }}])[0]
+                .then(() => window.location.reload())
+                .catch((error) => {
+                    suggestion.disabled = false;
+                    return Notification.exception(error);
+                });
+            return;
+        }
         const preview = e.target.closest('[data-action="block_dash-gallery-preview"]');
         if (choose) {
             e.preventDefault();

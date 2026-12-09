@@ -125,6 +125,8 @@ class behat_block_dash extends behat_base {
         );
         $this->execute('behat_block_dash::i_turn_dash_block_editing_mode_on', []);
         $this->execute('behat_blocks::i_add_the_block', ["Dash"]);
+        // The data sources are in the classic list, below the feature chooser's suggestions.
+        $this->execute('behat_general::i_click_on_in_the', ['Classic list', 'button', 'New Dash', 'block']);
         $this->execute('behat_general::i_click_on_in_the', [$datasource, 'text', 'New Dash', 'block']);
     }
 

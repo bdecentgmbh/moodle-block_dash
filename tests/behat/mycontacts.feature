@@ -67,6 +67,7 @@ Feature: Add user contacts widget in dash block
     And I navigate to "Appearance > Default Dashboard page" in site administration
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "#id_config_data_source_idnumber_block_dashlocalwidgetcontactscontacts_widget" "css_element"
     And I click on "Reset Dashboard for all users" "button"
     And I log out

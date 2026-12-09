@@ -24,7 +24,7 @@
 
 namespace block_dash\external;
 
-use block_dash\gallery\gallery;
+use block_dash\local\chooser;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
@@ -43,6 +43,7 @@ class gallery_list extends gallery_base {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'blockid' => new external_value(PARAM_INT, 'Id of the Dash block the item would go into'),
+            'place' => new external_value(PARAM_ALPHA, 'Kind of page the block is on, see chooser::PLACES', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -50,13 +51,18 @@ class gallery_list extends gallery_base {
      * List the items.
      *
      * @param int $blockid
+     * @param string $place Kind of page the block is on, for the chooser's suggestions.
      * @return array
      */
-    public static function execute(int $blockid): array {
-        ['blockid' => $blockid] = self::validate_parameters(self::execute_parameters(), ['blockid' => $blockid]);
+    public static function execute(int $blockid, string $place = ''): array {
+        ['blockid' => $blockid, 'place' => $place] = self::validate_parameters(
+            self::execute_parameters(),
+            ['blockid' => $blockid, 'place' => $place]
+        );
         [, $parentcontext] = self::get_editable_block($blockid);
 
-        return ['items' => self::export_items(gallery::get_usable_items($parentcontext))];
+        // The feature chooser: gallery items, and the data sources and widgets without a ready-made setup.
+        return ['items' => chooser::export_items(chooser::get_items($parentcontext), $place)];
     }
 
     /**

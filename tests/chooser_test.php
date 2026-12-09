@@ -100,7 +100,8 @@ final class chooser_test extends \advanced_testcase {
             'configdata' => (object) [],
         ]);
         $instance = block_instance('dash', $block->instance);
-        $item = chooser::get_item('feature:block_dash\local\data_source\users_data_source', $instance->context->get_parent_context());
+        $users = 'feature:block_dash\local\data_source\users_data_source';
+        $item = chooser::get_item($users, $instance->context->get_parent_context());
         $this->assertNotNull($item);
         gallery::copy_into_block($item, $instance);
 

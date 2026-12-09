@@ -113,19 +113,6 @@ abstract class glance_widget extends abstract_widget {
     }
 
     /**
-     * Course of the page the block is on, or null on the dashboard, the front page and other pages outside a course.
-     *
-     * @return \stdClass|null
-     */
-    public function get_page_course(): ?\stdClass {
-        $coursecontext = $this->get_context()->get_course_context(false);
-        if (!$coursecontext || $coursecontext->instanceid == SITEID) {
-            return null;
-        }
-        return get_course($coursecontext->instanceid);
-    }
-
-    /**
      * Whether the block shows nothing at all to the current user, whatever its setting to hide when empty, as for
      * those the widget is of no use to. Editing users still see the block.
      *

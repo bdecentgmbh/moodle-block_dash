@@ -337,6 +337,11 @@ abstract class abstract_data_source implements data_source_interface, \templatab
     final public function get_filter_collection() {
         if (is_null($this->filtercollection)) {
             $this->filtercollection = $this->build_filter_collection();
+            if (method_exists($this->filtercollection, 'set_page_course_resolver')) {
+                $this->filtercollection->set_page_course_resolver(
+                    fn(): ?int => ($course = $this->get_page_course()) ? (int) $course->id : null
+                );
+            }
 
             // Allow other plugins to augment the filter collection of any data source
             // (e.g. inject additional filters or forced conditions).
@@ -553,6 +558,27 @@ abstract class abstract_data_source implements data_source_interface, \templatab
      */
     public function get_context() {
         return $this->context;
+    }
+
+    /**
+     * Course the block is shown in, or null on the dashboard, the front page and other pages outside a course.
+     *
+     * That is the course of the page the block is shown on, where the block's own context is outside it: on a course's
+     * enrolment page, whose context is the course's category, or for a block of a category or the site on a course's
+     * pages. Else the course of the block's context.
+     *
+     * @return \stdClass|null
+     */
+    public function get_page_course(): ?\stdClass {
+        $block = $this->get_block_instance();
+        if ($block && !empty($block->page) && ($course = $block->page->course) && $course->id != SITEID) {
+            return $course;
+        }
+        $coursecontext = $this->get_context()->get_course_context(false);
+        if (!$coursecontext || $coursecontext->instanceid == SITEID) {
+            return null;
+        }
+        return get_course($coursecontext->instanceid);
     }
 
     /**

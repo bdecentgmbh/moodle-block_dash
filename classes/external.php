@@ -72,6 +72,7 @@ class external extends external_api {
      * @param int $pagecontext
      * @param string $galleryitem Shortname of an embedded gallery item.
      * @param int $contextid Context the gallery item is embedded in.
+     * @param int $pagecourse Course of the page the block is shown on, where the page's context is outside it.
      *
      * @return array
      * @throws \coding_exception
@@ -88,7 +89,8 @@ class external extends external_api {
         $pagelayout = '',
         $pagecontext = 0,
         $galleryitem = '',
-        $contextid = 0
+        $contextid = 0,
+        $pagecourse = 0
     ) {
         global $PAGE, $DB, $OUTPUT, $SITE;
 
@@ -102,7 +104,8 @@ class external extends external_api {
             $pagecontext,
             $galleryitem,
             $contextid,
-            true
+            true,
+            $pagecourse
         );
     }
 
@@ -123,11 +126,16 @@ class external extends external_api {
      * That is the block's parent context, or the page the request comes from when the block is shown there: the
      * parent context itself, or one of its children when the block is shown in sub contexts.
      *
+     * The page's course is that of its context, or the course the request names when the page's context is outside
+     * it, as a course's enrolment page is in the course's category. That course is used only if it is within the page's
+     * context and the user may see it.
+     *
      * @param \block_base $block
      * @param int $pagecontextid Context of the page the request comes from, if known.
+     * @param int $pagecourseid Course of the page the request comes from, if its context is outside the course.
      * @return \moodle_page
      */
-    protected static function get_block_page(\block_base $block, int $pagecontextid): \moodle_page {
+    protected static function get_block_page(\block_base $block, int $pagecontextid, int $pagecourseid = 0): \moodle_page {
         // An embedded gallery item is shown in the context it is embedded in, not in that of its host block.
         $context = $block instanceof \block_dash\gallery\embed_block
             ? \context::instance_by_id($block->instance->parentcontextid)
@@ -143,6 +151,15 @@ class external extends external_api {
 
         $page = new \moodle_page();
         [$context, $course, $cm] = get_context_info_array($context->id);
+        if ((!$course || $course->id == SITEID) && $pagecourseid && $pagecourseid != SITEID) {
+            $coursecontext = \context_course::instance($pagecourseid, IGNORE_MISSING);
+            if ($coursecontext && $coursecontext->is_child_of($context, false)) {
+                $pagecourse = get_course($pagecourseid);
+                if ($pagecourse->visible || has_capability('moodle/course:viewhiddencourses', $coursecontext)) {
+                    $course = $pagecourse;
+                }
+            }
+        }
         if ($cm) {
             $page->set_cm($cm, $course);
         } else if ($course) {
@@ -169,6 +186,12 @@ class external extends external_api {
             'pagecontext' => new external_value(PARAM_INT, 'Page Context', VALUE_DEFAULT, 0),
             'gallery_item' => new external_value(PARAM_RAW_TRIMMED, 'Shortname of an embedded gallery item', VALUE_DEFAULT, ''),
             'context_id' => new external_value(PARAM_INT, 'Context the gallery item is embedded in', VALUE_DEFAULT, 0),
+            'page_course' => new external_value(
+                PARAM_INT,
+                'Course of the page, where the page context is outside it, as on a course\'s enrolment page',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
@@ -185,6 +208,7 @@ class external extends external_api {
      * @param string $galleryitem Shortname of an embedded gallery item, rendered instead of a block.
      * @param int $contextid Context the gallery item is embedded in.
      * @param bool $returnpagination If true, only return the pagination html.
+     * @param int $pagecourse Course of the page the block is shown on, where the page's context is outside it.
      *
      * @return array
      * @throws \coding_exception
@@ -202,7 +226,8 @@ class external extends external_api {
         $pagecontext = 0,
         $galleryitem = '',
         $contextid = 0,
-        $returnpagination = false
+        $returnpagination = false,
+        $pagecourse = 0
     ) {
         global $PAGE, $DB, $OUTPUT, $SITE;
 
@@ -216,6 +241,7 @@ class external extends external_api {
             'pagecontext' => $pagecontext,
             'gallery_item' => $galleryitem,
             'context_id' => $contextid,
+            'page_course' => $pagecourse,
         ]);
 
         if ($pagecontext) {
@@ -270,11 +296,16 @@ class external extends external_api {
         // The block's own restrictions apply here as they do when the page shows the block. They depend on that page,
         // for example on the activity of an activity page, so they are checked for the page the block is shown on.
         require_capability('moodle/block:view', $block->context);
-        $block->page = self::get_block_page($block, (int) $params['pagecontext']);
+        $blockpage = self::get_block_page($block, (int) $params['pagecontext'], (int) $params['page_course']);
+        $block->page = $blockpage;
         $visible = $block->verify_access_restrictions();
         $block->page = $PAGE;
         if (!$visible) {
             throw new \moodle_exception('nopermissions', 'error', '', get_string('view'));
+        }
+        // The data source finds the course the block is shown in through its page, as when the page shows the block.
+        if ($blockpage->course->id != SITEID && $PAGE->course->id != $blockpage->course->id) {
+            $PAGE->set_course($blockpage->course);
         }
 
         /** @var renderer $renderer */

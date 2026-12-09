@@ -133,6 +133,25 @@ Feature: Widgets that show the user's own situation at a glance
     And "Course team" "block" should not exist
     And I should see "This course has no contacts." in the "Our team" "block"
 
+  Scenario: Course team on the enrolment page of a course shows the team of that course
+    Given the following "categories" exist:
+      | name       | category | idnumber |
+      | Category A | 0        | CATA     |
+    And the following "courses" exist:
+      | fullname | shortname | category |
+      | Course 3 | C3        | CATA     |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher2 | C3     | editingteacher |
+    And the following "block_dash > dash blocks" exist:
+      | type   | name       | title       | category | hide_when_empty |
+      | widget | courseteam | Course team | CATA     | 0               |
+    # The enrolment page of a course is in the course's category, where the block is.
+    When I am on the "Course 3" course page logged in as student1
+    Then I should see "Enrolment options"
+    And I should see "Grace Teacher" in the "Course team" "block"
+    And I should not see "Ada Teacher" in the "Course team" "block"
+
   Scenario: Announcements shows the posts of the user's courses and of the site, respecting groups and tracking
     Given the following "groups" exist:
       | name    | course | idnumber |

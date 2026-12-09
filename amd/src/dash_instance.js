@@ -3,7 +3,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
     function ($, UI, Log, Ajax, Notification, ModalEvents, PreferencesModal, DatePicker, Select2, Templates) {
 
         var DashInstance = function (root, blockInstanceId, blockContextid, editing, pagelayout,
-            pagecontext, sortDirections = {}, galleryItem = '') {
+            pagecontext, sortDirections = {}, galleryItem = '', pageCourse = 0) {
 
             this.root = $(root);
             this.blockInstanceId = blockInstanceId;
@@ -17,6 +17,8 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
             this.pageContext = pagecontext;
             // Gallery items embedded outside a block region are rendered again from the item and its context.
             this.galleryItem = galleryItem || '';
+            // The page's course, which a page in another context names, such as a course's enrolment page.
+            this.pageCourse = parseInt(pageCourse, 10) || 0;
             this.init();
         };
 
@@ -234,6 +236,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     "pagecontext": this.pageContext,
                     "gallery_item": this.galleryItem,
                     "context_id": this.galleryItem ? this.blockContextid : 0,
+                    "page_course": this.pageCourse,
                 }
             };
             return Ajax.call([request])[0];
@@ -326,6 +329,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     "pagecontext": this.pageContext,
                     "gallery_item": this.galleryItem,
                     "context_id": this.galleryItem ? this.blockContextid : 0,
+                    "page_course": this.pageCourse,
                 }
             };
 

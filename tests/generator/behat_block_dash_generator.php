@@ -40,7 +40,7 @@ class behat_block_dash_generator extends behat_generator_base {
                 'singular' => 'dash block',
                 'datagenerator' => 'dash_block',
                 'required' => ['type', 'name'],
-                'switchids' => ['pageid' => 'pageid', 'course' => 'courseid'],
+                'switchids' => ['pageid' => 'pageid', 'course' => 'courseid', 'category' => 'categoryid'],
             ],
 
             'dash blocks default' => [
@@ -182,10 +182,16 @@ class behat_block_dash_generator extends behat_generator_base {
             $data['pagetypepattern'] = 'course-view-*';
             $data['showinsubcontexts'] = 0;
             $data['defaultregion'] = $data['region'] ?? 'side-pre';
+        } else if (!empty($data['categoryid'])) {
+            // In a category, on the pages of a type given, by default the enrolment pages of its courses.
+            $data['parentcontextid'] = context_coursecat::instance($data['categoryid'])->id;
+            $data['pagetypepattern'] = $data['pagetypepattern'] ?? 'enrol-index';
+            $data['showinsubcontexts'] = 0;
+            $data['defaultregion'] = $data['region'] ?? 'side-pre';
         } else if (!empty($data['region'])) {
             $data['defaultregion'] = $data['region'];
         }
-        unset($data['courseid'], $data['region']);
+        unset($data['courseid'], $data['categoryid'], $data['region']);
 
         $data['configdata'] = $config;
 

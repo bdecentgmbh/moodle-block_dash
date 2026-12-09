@@ -114,6 +114,8 @@ class block_builder {
             'editing' => $editing,
             'pagelayout' => $this->blockinstance->page->pagelayout,
             'pagecontext' => $this->blockinstance->page->context->id,
+            // The page's course, which a page in another context names, such as a course's enrolment page.
+            'pagecourse' => $this->blockinstance->page->course->id,
             'collapseaction' => $this->is_collapsible_content_addon(),
             'gallery_item' => $embedded ? $this->blockinstance->get_item()->get_shortname() : '',
         ];

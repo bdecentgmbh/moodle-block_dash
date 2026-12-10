@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_certificates_item
+
+    One certificate of the My certificates widget: its name, course and date, its expiry, and a download button.
+
+    Context variables required for this template:
+    * name - Formatted name of the certificate, HTML.
+    * coursename - Formatted name of its course, HTML, empty when it has none.
+    * date - Date it was issued.
+    * datetitle - Date and time it was issued.
+    * expired - Whether it has expired.
+    * expiressoon - Whether it expires within 30 days.
+    * expiry - Date it expires, empty when it doesn't.
+    * archived - Whether it was archived with a course reset.
+    * downloadurl - Where to download it.
+    * downloadlabel - Label of the download button, naming the certificate.
+    * verifyurl - Its verification page, empty when there is none.
+    * verifylabel - Label of the verification link, naming the certificate.
+
+    Example context (json):
+    {
+        "name": "Introduction to Marketing",
+        "coursename": "Marketing 101",
+        "date": "9 December 2026",
+        "datetitle": "Wednesday, 9 December 2026, 2:00 PM",
+        "expired": true,
+        "expiressoon": false,
+        "expiry": "1 December 2026",
+        "archived": true,
+        "downloadurl": "https://example.com/admin/tool/certificate/view.php?code=123",
+        "downloadlabel": "Download Introduction to Marketing, PDF",
+        "verifyurl": "",
+        "verifylabel": "Verify Introduction to Marketing"
+    }
+}}
+<li class="list-group-item d-flex align-items-start px-0 py-2 bg-transparent">
+    <div class="dash-glance-grow">
+        <div class="text-break">{{{name}}}</div>
+        <div class="small text-muted">
+            {{#coursename}}<span class="text-break">{{{.}}}</span> · {{/coursename}}<span title="{{datetitle}}">{{date}}</span>
+            {{#archived}} · {{#str}} widget:certificates:archived, block_dash {{/str}}{{/archived}}
+            {{#verifyurl}} · <a href="{{verifyurl}}" aria-label="{{verifylabel}}">{{#str}} widget:certificates:verify, block_dash {{/str}}</a>{{/verifyurl}}
+        </div>
+        {{#expired}}
+            <span class="badge bg-danger badge-danger mt-1" title="{{expiry}}">{{#str}} widget:certificates:expired, block_dash, {{expiry}} {{/str}}</span>
+        {{/expired}}
+        {{#expiressoon}}
+            <span class="badge bg-warning badge-warning text-dark mt-1" title="{{expiry}}">{{#str}} widget:certificates:expiressoon, block_dash, {{expiry}} {{/str}}</span>
+        {{/expiressoon}}
+    </div>
+    <a href="{{downloadurl}}" class="btn btn-sm btn-outline-secondary ms-2 ml-2" title="{{downloadlabel}}" aria-label="{{downloadlabel}}">
+        {{#pix}} t/download, core {{/pix}}
+    </a>
+</li>

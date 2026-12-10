@@ -125,7 +125,7 @@ function block_dash_register_layouts() {
  */
 function block_dash_register_widget() {
 
-    return [
+    $widgets = [
         [
             'name' => get_string('widget:mylearning', 'block_dash'),
             'identifier' => mylearning_widget::class,
@@ -182,6 +182,15 @@ function block_dash_register_widget() {
             'help' => 'widget:tograde',
         ],
     ];
+    // The user's certificates, where a certificate plugin it reads is installed.
+    if (\block_dash\local\widget\certificates\certificates_widget::is_supported()) {
+        $widgets[] = [
+            'name' => get_string('widget:certificates', 'block_dash'),
+            'identifier' => \block_dash\local\widget\certificates\certificates_widget::class,
+            'help' => 'widget:certificates',
+        ];
+    }
+    return $widgets;
 }
 
 /**

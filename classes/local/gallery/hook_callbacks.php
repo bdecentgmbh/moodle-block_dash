@@ -48,5 +48,8 @@ class hook_callbacks {
         foreach ($names as $name) {
             $hook->add_item('block_dash', $name, $dir . '/' . $name . '.json', ['embeddable' => true]);
         }
+        if (\block_dash\local\widget\certificates\certificates_widget::is_supported()) {
+            $hook->add_item('block_dash', 'certificates', $dir . '/certificates.json', ['embeddable' => true]);
+        }
     }
 }

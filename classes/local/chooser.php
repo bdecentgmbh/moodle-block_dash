@@ -64,6 +64,7 @@ class chooser {
         'block_dash\local\widget\whatsnew\whatsnew_widget' => [['courses'], ['dashboard', 'course']],
         'block_dash\local\widget\courseprogress\courseprogress_widget' => [['progress'], ['course']],
         'block_dash\local\widget\tograde\tograde_widget' => [['tasks'], ['dashboard', 'course']],
+        'block_dash\local\widget\certificates\certificates_widget' => [['progress'], ['dashboard', 'profile']],
         'block_dash\local\widget\contacts\contacts_widget' => [['people'], ['dashboard', 'profile']],
         'block_dash\local\widget\groups\groups_widget' => [['people'], ['dashboard', 'course']],
         'block_dash\local\data_source\users_data_source' => [['people', 'reports'], []],

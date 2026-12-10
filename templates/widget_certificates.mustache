@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_certificates
+
+    The user's own certificates, newest first, with a download button each. Those past the first few are behind
+    "Show all".
+
+    Context variables required for this template:
+    * data - Null or empty when the user has no certificates, then noresult is shown.
+    * data.certificates - The first certificates, see block_dash/widget_certificates_item.
+    * data.more - The other certificates.
+    * data.hasmore - Whether there are other certificates.
+    * data.showall - Label of "Show all", with the number of certificates.
+    * noresult - HTML shown when the user has no certificates.
+
+    Example context (json):
+    {
+        "data": {
+            "certificates": [{
+                "name": "Introduction to Marketing",
+                "coursename": "Marketing 101",
+                "date": "9 December 2026",
+                "datetitle": "Wednesday, 9 December 2026, 2:00 PM",
+                "expired": false,
+                "expiressoon": true,
+                "expiry": "1 January 2027",
+                "archived": false,
+                "downloadurl": "https://example.com/admin/tool/certificate/view.php?code=123",
+                "downloadlabel": "Download Introduction to Marketing, PDF",
+                "verifyurl": "https://example.com/admin/tool/certificate/index.php?code=123",
+                "verifylabel": "Verify Introduction to Marketing"
+            }],
+            "more": [],
+            "hasmore": false,
+            "showall": "Show all 1"
+        },
+        "noresult": "<p>You have no certificates yet.</p>"
+    }
+}}
+<div class="dash-glance dash-glance-certificates">
+    {{#data}}
+        <ul class="list-group list-group-flush">
+            {{#certificates}}
+                {{> block_dash/widget_certificates_item }}
+            {{/certificates}}
+        </ul>
+        {{#hasmore}}
+            <details class="mt-1">
+                <summary class="small py-1">{{showall}}</summary>
+                <ul class="list-group list-group-flush">
+                    {{#more}}
+                        {{> block_dash/widget_certificates_item }}
+                    {{/more}}
+                </ul>
+            </details>
+        {{/hasmore}}
+    {{/data}}
+    {{^data}}
+        {{{noresult}}}
+    {{/data}}
+</div>

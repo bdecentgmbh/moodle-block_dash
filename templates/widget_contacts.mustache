@@ -59,7 +59,7 @@
 
                         <!--Contact User name-->
                         <div class="title-block">
-                            <h4>{{fullname}}<h4>
+                            <h4>{{fullname}}</h4>
                         </div>
                     </div>
                 </div>
@@ -68,6 +68,7 @@
             {{^data.contacts}}
                 {{#noresult}} {{{noresult}}} {{/noresult}}
             {{/data.contacts}}
+            {{#data.hassuggestions}}
             <div class="suggested-contact">
                 <h4>{{#str}} suggestcontacts, block_dash{{/str}}</h4>
                 <div class="row">
@@ -101,6 +102,7 @@
                     {{/data.suggestions}}
                 </div>
             </div>
+            {{/data.hassuggestions}}
 
         </div>
     </div>

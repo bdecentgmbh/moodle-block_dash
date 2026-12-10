@@ -23,15 +23,45 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
 .block_dash .dash-container .dash-block-content .card-layout-row .card > a > img.img-responsive {
     display: block;
     width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
     border-radius: var(--bs-card-inner-border-radius, calc(.5rem - 1px)) var(--bs-card-inner-border-radius, calc(.5rem - 1px)) 0 0;
 }
 /** Images in table cells, such as course images, as thumbnails that keep their proportions. **/
-.block_dash .dash-table > tbody > tr > td > img.img-responsive {
+.block_dash .dash-table > tbody > tr > td > img.img-responsive,
+.block_dash .dash-table > tbody > tr > td > a > img.img-responsive {
     width: auto;
     height: auto;
     max-width: 8rem;
     max-height: 4.5rem;
     border-radius: .25rem;
+}
+
+/** My learning in a narrow region, such as the block drawer: the stacked phone layout instead of two columns. **/
+.block_dash .block_dash-info-element {
+    container-type: inline-size; /* stylelint-disable-line csstree/validator */
+}
+
+/* stylelint-disable-next-line csstree/validator */
+@container (max-width: 36rem) {
+    .block_dash-info-element .course-info-block > .row > .d-md-block {
+        display: none !important; /* stylelint-disable-line declaration-no-important */
+    }
+    .block_dash-info-element .course-info-block > .row > .d-md-none {
+        display: block !important; /* stylelint-disable-line declaration-no-important */
+    }
+    .block_dash .block_dash-info-element .course-info-block .left-block .img-block {
+        width: 100%;
+        max-width: none;
+        height: auto;
+        aspect-ratio: 16 / 9;
+    }
+    .block_dash .block_dash-info-element .course-info-block .left-block .img-block img {
+        border-radius: var(--bs-border-radius, .5rem);
+    }
 }
 
 /** Position background image nicely **/

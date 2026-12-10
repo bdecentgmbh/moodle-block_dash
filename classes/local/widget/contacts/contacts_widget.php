@@ -330,6 +330,7 @@ class contacts_widget extends abstract_widget {
             }
         });
         $this->data['suggestions'] = array_values($suggestions);
+        $this->data['hassuggestions'] = !empty($suggestions);
         $this->data['currentuser'] = $userid;
     }
 

@@ -162,6 +162,11 @@ function block_dash_register_widget() {
             'help' => 'widget:courseteam',
         ],
         [
+            'name' => get_string('widget:coursemeta', 'block_dash'),
+            'identifier' => \block_dash\local\widget\coursemeta\coursemeta_widget::class,
+            'help' => 'widget:coursemeta',
+        ],
+        [
             'name' => get_string('widget:announcements', 'block_dash'),
             'identifier' => \block_dash\local\widget\announcements\announcements_widget::class,
             'help' => 'widget:announcements',

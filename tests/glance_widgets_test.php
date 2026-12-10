@@ -30,6 +30,7 @@ use block_dash\local\data_source\data_source_factory;
 use block_dash\local\widget\announcements\announcements_widget;
 use block_dash\local\widget\continuelearning\continuelearning_widget;
 use block_dash\local\widget\courseprogress\courseprogress_widget;
+use block_dash\local\widget\coursemeta\coursemeta_widget;
 use block_dash\local\widget\courseteam\courseteam_widget;
 use block_dash\local\widget\duesoon\duesoon_widget;
 use block_dash\local\widget\glance_widget;
@@ -44,6 +45,7 @@ use block_dash\local\widget\tograde\tograde_widget;
  * @covers \block_dash\local\widget\courseprogress\courseprogress_widget
  * @covers \block_dash\local\widget\duesoon\duesoon_widget
  * @covers \block_dash\local\widget\courseteam\courseteam_widget
+ * @covers \block_dash\local\widget\coursemeta\coursemeta_widget
  * @covers \block_dash\local\widget\announcements\announcements_widget
  * @covers \block_dash\local\widget\tograde\tograde_widget
  */
@@ -123,6 +125,7 @@ final class glance_widgets_test extends \advanced_testcase {
             'course-progress' => courseprogress_widget::class,
             'due-soon' => duesoon_widget::class,
             'course-team' => courseteam_widget::class,
+            'course-details' => coursemeta_widget::class,
             'announcements' => announcements_widget::class,
             'to-grade' => tograde_widget::class,
         ];
@@ -134,9 +137,10 @@ final class glance_widgets_test extends \advanced_testcase {
             $this->assertTrue($item->is_available(), $name);
             $this->assertSame($class, $item->get_data_source());
             $this->assertNotEmpty($item->get_name());
-            // Each renders as a block would; those hidden when empty show nothing to the admin here.
+            // Each renders as a block would; those hidden when empty show nothing to the admin here, except the course
+            // details, as every course has a short name.
             $html = embed::render('block_dash:' . $name, \context_course::instance($course->id));
-            if (empty($item->get_data()['config']['hide_when_empty'])) {
+            if (empty($item->get_data()['config']['hide_when_empty']) || $name === 'course-details') {
                 $this->assertStringContainsString('dash-glance', $html, $name);
             } else {
                 $this->assertStringNotContainsString('dash-glance', $html, $name);
@@ -373,6 +377,70 @@ final class glance_widgets_test extends \advanced_testcase {
 
         // Nothing outside a course.
         $widget = new courseteam_widget(\context_user::instance($student->id));
+        $this->assertTrue($widget->is_empty());
+    }
+
+    /**
+     * Course details show the chosen fields the user may see, leave out empty ones, and show people by role.
+     */
+    public function test_course_details(): void {
+        global $DB;
+
+        $generator = $this->getDataGenerator();
+        $category = $generator->create_custom_field_category(['name' => 'Study']);
+        $generator->create_custom_field(['categoryid' => $category->get('id'), 'type' => 'text', 'shortname' => 'ects',
+            'name' => 'ECTS', 'configdata' => ['visibility' => 2]]);
+        $generator->create_custom_field(['categoryid' => $category->get('id'), 'type' => 'text', 'shortname' => 'internal',
+            'name' => 'Internal note', 'configdata' => ['visibility' => 1]]);
+        $generator->create_custom_field(['categoryid' => $category->get('id'), 'type' => 'text', 'shortname' => 'exam',
+            'name' => 'Exam', 'configdata' => ['visibility' => 2]]);
+        $course = $generator->create_course(['shortname' => 'BWL-104', 'startdate' => mktime(0, 0, 0, 10, 12, 2026),
+            'enddate' => 0, 'customfield_ects' => '5', 'customfield_internal' => 'Room booked']);
+        $editingteacher = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        set_config('coursecontact', $editingteacher);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher', ['firstname' => 'Karin', 'lastname' => 'Maier']);
+        $student = $generator->create_and_enrol($course, 'student');
+        $context = \context_course::instance($course->id);
+
+        // The default fields, for a student: the internal field and the empty ones are left out.
+        $this->setUser($student);
+        $data = (new coursemeta_widget($context))->build_widget();
+        $this->assertSame(['shortname', 'category', 'startdate', 'customfield_ects'], array_column($data['items'], 'key'));
+        $this->assertSame('BWL-104', $data['items'][0]['value']);
+        $this->assertSame('5', $data['items'][3]['value']);
+        $this->assertTrue($data['list']);
+        $this->assertTrue($data['showlabels']);
+
+        // Teachers see the field for teachers; chosen fields keep the order of the options.
+        $this->setUser($teacher);
+        $fields = ['role_' . $editingteacher, 'customfield_internal', 'enddate', 'customfields', 'fullname'];
+        $ordered = array_intersect(array_keys(coursemeta_widget::get_field_options()), $fields);
+        $items = coursemeta_widget::get_items($course, $ordered);
+        $this->assertSame(
+            ['fullname', 'customfield_ects', 'customfield_internal', 'role_' . $editingteacher],
+            array_column($items, 'key')
+        );
+        $this->assertSame('Karin Maier', $items[3]['value']);
+        $this->assertStringContainsString('user/view.php?id=' . $teacher->id, $items[3]['people'][0]['profileurl']);
+
+        // Students are listed for users who may see the participants, not for others.
+        $this->assertCount(1, coursemeta_widget::get_items($course, ['role_' . $studentrole]));
+        $this->setUser($generator->create_user());
+        $this->assertSame([], coursemeta_widget::get_items($course, ['role_' . $studentrole]));
+        $this->assertCount(1, coursemeta_widget::get_items($course, ['role_' . $editingteacher]), 'Course contacts');
+
+        // Chips without labels.
+        $this->setUser($student);
+        $widget = new coursemeta_widget($context);
+        $widget->set_preferences(['fields' => ['customfield_exam', 'shortname'], 'display' => 'chips', 'showlabels' => 0]);
+        $data = $widget->build_widget();
+        $this->assertSame(['shortname'], array_column($data['items'], 'key'));
+        $this->assertTrue($data['chips']);
+        $this->assertFalse($data['showlabels']);
+
+        // Nothing outside a course.
+        $widget = new coursemeta_widget(\context_user::instance($student->id));
         $this->assertTrue($widget->is_empty());
     }
 

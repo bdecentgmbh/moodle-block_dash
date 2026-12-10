@@ -2,7 +2,8 @@
 Feature: Widgets that show the user's own situation at a glance
   In order to see at a glance where I stand and what to do next
   As a student or teacher
-  I can see the Continue learning, Course progress, Due soon, Course team, Announcements and To grade widgets
+  I can see the Continue learning, Course progress, Due soon, Course team, Course details, Announcements and
+  To grade widgets
 
   Background:
     Given the following "courses" exist:
@@ -132,6 +133,39 @@ Feature: Widgets that show the user's own situation at a glance
     And I am on the "Course 3" course page logged in as student2
     And "Course team" "block" should not exist
     And I should see "This course has no contacts." in the "Our team" "block"
+
+  Scenario: Course details shows the chosen details of the course, without empty ones or those for teachers
+    Given the following "custom field categories" exist:
+      | name  | component   | area   | itemid |
+      | Study | core_course | course | 0      |
+    And the following "custom fields" exist:
+      | name          | category | type | shortname | configdata           |
+      | ECTS          | Study    | text | ects      | {"visibility":"2"}   |
+      | Internal note | Study    | text | internal  | {"visibility":"1"}   |
+      | Exam          | Study    | text | exam      | {"visibility":"2"}   |
+    And the following "courses" exist:
+      | fullname | shortname | customfield_ects | customfield_internal |
+      | Course 3 | C3        | 5                | Room booked          |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | student2 | C3     | student        |
+      | teacher2 | C3     | editingteacher |
+    And the following "block_dash > dash blocks" exist:
+      | type   | name       | title          | course | hide_when_empty | preferences                |
+      | widget | coursemeta | Course details | C3     | 1               |                            |
+      | widget | coursemeta | Course strip   | C3     | 1               | display=chips,showlabels=0 |
+    When I am on the "Course 3" course page logged in as student2
+    Then I should see "Short name" in the "Course details" "block"
+    And I should see "C3" in the "Course details" "block"
+    And I should see "ECTS" in the "Course details" "block"
+    And I should see "5" in the "Course details" "block"
+    And I should not see "Internal note" in the "Course details" "block"
+    And I should not see "Exam" in the "Course details" "block"
+    And I should see "C3" in the "Course strip" "block"
+    And I should not see "Short name" in the "Course strip" "block"
+    And I log out
+    And I am on the "Course 3" course page logged in as teacher2
+    And I should see "Room booked" in the "Course details" "block"
 
   Scenario: Course team on the enrolment page of a course shows the team of that course
     Given the following "categories" exist:

@@ -60,6 +60,7 @@ class chooser {
         'block_dash\local\widget\duesoon\duesoon_widget' => [['tasks'], ['dashboard', 'course']],
         'block_dash\local\widget\announcements\announcements_widget' => [[], ['dashboard', 'frontpage', 'course']],
         'block_dash\local\widget\courseteam\courseteam_widget' => [['people'], ['course']],
+        'block_dash\local\widget\coursemeta\coursemeta_widget' => [['courses'], ['course']],
         'block_dash\local\widget\courseprogress\courseprogress_widget' => [['progress'], ['course']],
         'block_dash\local\widget\tograde\tograde_widget' => [['tasks'], ['dashboard', 'course']],
         'block_dash\local\widget\contacts\contacts_widget' => [['people'], ['dashboard', 'profile']],

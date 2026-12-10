@@ -49,6 +49,11 @@ class filter_collection implements filter_collection_interface {
     private $context;
 
     /**
+     * @var \Closure|null Returns the id of the course of the page the block is shown on.
+     */
+    private ?\Closure $pagecourseresolver = null;
+
+    /**
      * Set the current page layout for filters.
      *
      * @var string $layout
@@ -96,7 +101,24 @@ class filter_collection implements filter_collection_interface {
      */
     public function add_filter(filter_interface $filter) {
         $filter->set_context($this->context);
+        if ($this->pagecourseresolver && method_exists($filter, 'set_page_course_resolver')) {
+            $filter->set_page_course_resolver($this->pagecourseresolver);
+        }
         $this->filters[] = $filter;
+    }
+
+    /**
+     * Set what tells the filters the course of the page the block is shown on, for those added before and after.
+     *
+     * @param \Closure|null $resolver Returns the id of that course, or null when the page is outside a course.
+     */
+    public function set_page_course_resolver(?\Closure $resolver): void {
+        $this->pagecourseresolver = $resolver;
+        foreach ($this->filters as $filter) {
+            if (method_exists($filter, 'set_page_course_resolver')) {
+                $filter->set_page_course_resolver($resolver);
+            }
+        }
     }
 
     /**

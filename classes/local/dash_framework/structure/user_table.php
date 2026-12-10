@@ -41,7 +41,7 @@ use lang_string;
 use moodle_url;
 
 /**
- * Class abstract_data_source.
+ * The fields of a user, such as name, email and picture, for a data source that joins the user table as u.
  *
  * @package block_dash
  */

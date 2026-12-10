@@ -39,7 +39,7 @@ class current_course_condition extends condition {
      * @throws \coding_exception
      */
     public function get_values() {
-        if (!$coursecontext = $this->get_context()->get_course_context(false)) {
+        if (!$coursecontext = $this->get_course_context()) {
             return [null];
         }
 

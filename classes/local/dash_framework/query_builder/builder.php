@@ -130,6 +130,11 @@ class builder {
     protected $sqlctelist = [];
 
     /**
+     * @var int Seconds a single query may take, 0 for no limit.
+     */
+    protected $timeout = 0;
+
+    /**
      * Fields to retried from sql query. Sql select field.
      * @param string $field
      * @param string $alias
@@ -504,7 +509,30 @@ class builder {
         global $DB;
 
         [$sql, $params] = $this->get_sql_and_params();
-        return $DB->get_records_sql($sql, $params, $this->get_limitfrom(), $this->get_limitnum());
+        return statement_timeout::run(
+            $this->timeout,
+            fn() => $DB->get_records_sql($sql, $params, $this->get_limitfrom(), $this->get_limitnum())
+        );
+    }
+
+    /**
+     * Limit the time a single query of this builder may take.
+     *
+     * @param int $seconds Seconds, 0 for no limit.
+     * @return builder
+     */
+    public function set_timeout(int $seconds): builder {
+        $this->timeout = max(0, $seconds);
+        return $this;
+    }
+
+    /**
+     * Seconds a single query of this builder may take, 0 for no limit.
+     *
+     * @return int
+     */
+    public function get_timeout(): int {
+        return $this->timeout;
     }
 
     /**
@@ -542,7 +570,7 @@ class builder {
 
         // Instead of count_records_sql we use get_field_sql to avoid non negative
         // count exception due do the groupby in the datasource.
-        $count = $DB->get_field_sql($sql, $params);
+        $count = statement_timeout::run($this->timeout, fn() => $DB->get_field_sql($sql, $params));
         $count = $count ?: 0;
 
         self::$lastcount = $count;

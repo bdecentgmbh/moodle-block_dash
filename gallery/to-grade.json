@@ -1,0 +1,18 @@
+{
+    "format": "block_dash",
+    "version": 1,
+    "requires": [
+        "block_dash"
+    ],
+    "name": "To grade",
+    "config": {
+        "title": "To grade",
+        "data_source_idnumber": "block_dash\\local\\widget\\tograde\\tograde_widget",
+        "preferences": [],
+        "showheader": 1,
+        "width": 100,
+        "hide_when_empty": 1
+    },
+    "files": [],
+    "datasource_data": []
+}

@@ -39,7 +39,7 @@ class current_course_context_condition extends condition {
      * @throws \coding_exception
      */
     public function get_values() {
-        if (!$coursecontext = $this->get_context()->get_course_context(false)) {
+        if (!$coursecontext = $this->get_course_context()) {
             return [null];
         }
 
@@ -70,7 +70,7 @@ class current_course_context_condition extends condition {
         [$sql, $params] = parent::get_sql_and_params();
 
         if ($sql) {
-            if (!$coursecontext = $this->get_context()->get_course_context(false)) {
+            if (!$coursecontext = $this->get_course_context()) {
                 return ['', []];
             }
         }

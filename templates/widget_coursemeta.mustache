@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_coursemeta
+
+    Chosen fields of the course of the page, as a list with labels or as a row of chips.
+
+    Context variables required for this template:
+    * data - Null or empty when the course has none of the fields, then noresult is shown.
+    * data.items - Fields with key, label, value (HTML) and, for roles, people.
+    * data.list, data.chips - How the fields are shown.
+    * data.showlabels - Whether labels are shown.
+    * noresult - HTML shown when the course has none of the fields.
+
+    Example context (json):
+    {
+        "data": {
+            "list": true,
+            "showlabels": true,
+            "items": [
+                {"key": "shortname", "label": "Short name", "value": "BWL-104"},
+                {"key": "customfield_ects", "label": "ECTS", "value": "5"},
+                {"key": "role_3", "label": "Teacher", "value": "Karin Maier", "people": [{
+                    "fullname": "Karin Maier",
+                    "picture": "<img src=\"https://example.com/pix/u/f2.png\" class=\"userpicture\" width=\"35\" height=\"35\" alt=\"\">",
+                    "profileurl": "https://example.com/user/view.php?id=5&course=2"
+                }]}
+            ]
+        },
+        "noresult": "<p>This course has none of the chosen details.</p>"
+    }
+}}
+<div class="dash-glance dash-glance-coursemeta">
+    {{#data}}
+        {{#list}}
+            <dl class="mb-0">
+                {{#items}}
+                    <div class="mb-2" data-field="{{key}}">
+                        {{#showlabels}}<dt class="small text-muted fw-normal font-weight-normal">{{label}}</dt>{{/showlabels}}
+                        {{^showlabels}}<dt class="visually-hidden sr-only">{{label}}</dt>{{/showlabels}}
+                        <dd class="mb-0">
+                            {{#people}}
+                                <a href="{{profileurl}}" class="d-flex align-items-center mb-1">{{{picture}}}<span class="ms-2 ml-2">{{fullname}}</span></a>
+                            {{/people}}
+                            {{^people}}{{{value}}}{{/people}}
+                        </dd>
+                    </div>
+                {{/items}}
+            </dl>
+        {{/list}}
+        {{#chips}}
+            <ul class="list-inline mb-0">
+                {{#items}}
+                    <li class="list-inline-item badge rounded-pill badge-pill bg-light badge-light text-dark border fw-normal font-weight-normal text-wrap text-start text-left mb-1" data-field="{{key}}">
+                        {{#showlabels}}<span class="text-muted">{{label}}:</span> {{/showlabels}}
+                        {{^showlabels}}<span class="visually-hidden sr-only">{{label}}:</span> {{/showlabels}}
+                        {{{value}}}
+                    </li>
+                {{/items}}
+            </ul>
+        {{/chips}}
+    {{/data}}
+    {{^data}}
+        {{{noresult}}}
+    {{/data}}
+</div>

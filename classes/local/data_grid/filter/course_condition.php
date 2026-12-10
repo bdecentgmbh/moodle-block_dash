@@ -28,7 +28,7 @@ use moodleform;
 use MoodleQuickForm;
 
 /**
- * Filters results to current course only.
+ * Limits the rows to the courses the block sets; the select is a course id column.
  *
  * @package block_dash
  */

@@ -259,17 +259,12 @@ class timeline_layout extends abstract_layout {
         global $OUTPUT;
 
         if (isset($preferences["subheadingfield_icon"]) && !empty($preferences["subheadingfield_icon"])) {
-            if (block_dash_is_totara()) {
-                // Convert to flex icon output.
-                $preferences["subheadingfield_icon"] = $OUTPUT->flex_icon($preferences["subheadingfield_icon"]);
+            $parts = explode(':', $preferences["subheadingfield_icon"]);
+            if (count($parts) == 2) {
+                $preferences["subheadingfield_icon"] = $OUTPUT->pix_icon($parts[1], '', $parts[0]);
             } else {
-                $parts = explode(':', $preferences["subheadingfield_icon"]);
-                if (count($parts) == 2) {
-                    $preferences["subheadingfield_icon"] = $OUTPUT->pix_icon($parts[1], '', $parts[0]);
-                } else {
-                    // The template outputs the icon as markup, so only a rendered icon may stay.
-                    unset($preferences["subheadingfield_icon"]);
-                }
+                // The template outputs the icon as markup, so only a rendered icon may stay.
+                unset($preferences["subheadingfield_icon"]);
             }
         }
 

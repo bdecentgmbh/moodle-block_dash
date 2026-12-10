@@ -27,7 +27,8 @@ namespace block_dash\local\data_grid\field\attribute;
 use block_dash\local\data_source\abstract_data_source;
 
 /**
- * Transforms data to URL.
+ * The field's value, a web or relative URL, linked with the label option or the field that label_field names as its
+ * text; customurl gives the URL instead, with {placeholders} for fields of the row.
  *
  * @package block_dash
  */

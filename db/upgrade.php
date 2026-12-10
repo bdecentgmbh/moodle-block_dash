@@ -80,5 +80,48 @@ function xmldb_block_dash_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026070202, 'block', 'dash');
     }
 
+    if ($oldversion < 2026112905) {
+        // Gallery of ready-made Dash setups. Numbered after 2.7 R4, so that sites upgrading from it get the table.
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table('block_dash_gallery');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('shortname', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('source', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, 'site');
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('description', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('data', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('embeddable', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('embedroles', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('embedrolecontext', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1');
+        $table->add_field('hidden', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+        $table->add_index('shortname', XMLDB_INDEX_UNIQUE, ['shortname']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026112905, 'block', 'dash');
+    }
+
+    if ($oldversion < 2026112907) {
+        // The version of Bootstrap follows the platform now: Bootstrap 3 on Totara, 4 or 5 on Moodle.
+        unset_config('bootstrap_version', 'block_dash');
+
+        upgrade_plugin_savepoint(true, 2026112907, 'block', 'dash');
+    }
+
+    if ($oldversion < 2026112908) {
+        // The "Add a block" chooser waits for its hook in Boost Union; its setting goes until it returns.
+        unset_config('replaceaddblock', 'block_dash');
+        upgrade_plugin_savepoint(true, 2026112908, 'block', 'dash');
+    }
+
     return true;
 }

@@ -103,17 +103,21 @@ class block_builder {
         $renderer = $this->blockinstance->page->get_renderer('block_dash');
 
         $text = '';
-        $editing = ($this->blockinstance->page->user_is_editing() &&
+        // Gallery items rendered outside a block region never show editing controls.
+        $embedded = $this->blockinstance instanceof \block_dash\gallery\embed_block;
+        $editing = (!$embedded && $this->blockinstance->page->user_is_editing() &&
             has_capability('block/dash:addinstance', $this->blockinstance->context));
 
         $data = [
             'block_instance_id' => $this->blockinstance->instance->id,
             'block_context_id' => $this->blockinstance->context->id,
             'editing' => $editing,
-            'istotara' => block_dash_is_totara(),
             'pagelayout' => $this->blockinstance->page->pagelayout,
             'pagecontext' => $this->blockinstance->page->context->id,
+            // The page's course, which a page in another context names, such as a course's enrolment page.
+            'pagecourse' => $this->blockinstance->page->course->id,
             'collapseaction' => $this->is_collapsible_content_addon(),
+            'gallery_item' => $embedded ? $this->blockinstance->get_item()->get_shortname() : '',
         ];
 
         if ($this->configuration->is_fully_configured()) {
@@ -131,7 +135,7 @@ class block_builder {
                 $preload = $renderer->render_data_source($source);
             }
 
-            $editing = ($this->blockinstance->page->user_is_editing() &&
+            $editing = (!$embedded && $this->blockinstance->page->user_is_editing() &&
                 has_capability('block/dash:addinstance', $this->blockinstance->context) && $prefernece);
             $data += [
                 'preloaded' => $preload,
@@ -171,11 +175,38 @@ class block_builder {
                 $form = new \block_dash\form\block_dash_featuresform(null, ['block' => $this->blockinstance->context]);
 
                 $desc = html_writer::tag('p', get_string('choosefeature', 'block_dash'));
-                $data['preloaded'] = html_writer::tag(
-                    'div',
-                    $desc . $form->render(),
-                    ['class' => 'dash-configuration-form hide']
-                );
+                // The classic list of data sources and widgets; dash_instance.js shows it and saves a choice.
+                $classic = html_writer::tag('div', $desc . $form->render(), ['class' => 'dash-configuration-form hide']);
+
+                if ($this->blockinstance->user_can_edit()) {
+                    // The feature chooser: suggestions for the kind of page, the full chooser, import, the classic list.
+                    $page = $this->blockinstance->page;
+                    $place = chooser::get_place($page);
+                    $items = chooser::get_items($this->blockinstance->context->get_parent_context());
+                    $suggestions = chooser::export_items(chooser::get_suggestions($place, $items), $place);
+                    $blockid = $this->blockinstance->instance->id;
+                    foreach ($suggestions as &$suggestion) {
+                        $suggestion['blockid'] = $blockid;
+                    }
+                    unset($suggestion);
+                    // Keep the order of the recommendations, not the chooser's list order.
+                    usort($suggestions, fn($a, $b) => $a['recommended'] <=> $b['recommended']);
+                    $data['preloaded'] = $OUTPUT->render_from_template('block_dash/chooser_suggestions', [
+                        'blockid' => $blockid,
+                        'place' => $place,
+                        'placelabel' => $suggestions && $place !== chooser::PLACE_OTHER
+                            ? get_string('chooserplace:' . $place, 'block_dash') : '',
+                        'suggestions' => $suggestions,
+                        'canimport' => true,
+                        'classic' => $classic,
+                        'datatoggle' => $CFG->branch >= 500 ? 'data-bs-toggle' : 'data-toggle',
+                        'datatarget' => $CFG->branch >= 500 ? 'data-bs-target' : 'data-target',
+                    ]);
+                    $page->requires->js_call_amd('block_dash/import_block', 'init');
+                    $page->requires->js_call_amd('block_dash/gallery_picker', 'init');
+                } else {
+                    $data['preloaded'] = $classic;
+                }
                 $text .= $OUTPUT->render_from_template('block_dash/block', $data);
             } else {
                 $text .= \html_writer::tag('p', get_string('editthisblock', 'block_dash'));

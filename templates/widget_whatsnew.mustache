@@ -1,0 +1,101 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_dash/widget_whatsnew
+
+    What changed in the user's courses since their last visit, by course outside a course.
+
+    Context variables required for this template:
+    * data - Null or empty when nothing is new, then noresult is shown.
+    * data.groups - Courses with their items: name, url, iconurl, modname, what, when, date.
+    * data.showcourses - Whether the course of each group is shown.
+    * data.morecourses - Note on the courses with news that aren't shown.
+    * data.since - Since when the widget lists changes.
+    * data.canmarkseen - Whether the user can mark everything as seen.
+    * data.now - Time of the list, stored when the user marks it as seen.
+    * noresult - HTML shown when nothing is new.
+
+    Example context (json):
+    {
+        "data": {
+            "since": "Since Monday, 7 December 2026, 4:40 PM",
+            "showcourses": true,
+            "morecourses": "2 more courses have news.",
+            "canmarkseen": true,
+            "now": 1796900000,
+            "groups": [{
+                "courseid": 2,
+                "coursename": "Introduction to Marketing",
+                "courseurl": "https://example.com/course/view.php?id=2",
+                "count": 2,
+                "countlabel": "2 new",
+                "more": "",
+                "moreurl": "https://example.com/course/recent.php?id=2",
+                "items": [{
+                    "name": "Slides week 9",
+                    "url": "https://example.com/mod/resource/view.php?id=7",
+                    "iconurl": "https://example.com/theme/image.php/boost/resource/1/monologo",
+                    "modname": "File",
+                    "what": "New",
+                    "when": "2 hours ago",
+                    "date": "09/12/26, 14:00"
+                }]
+            }]
+        },
+        "noresult": "<p>Nothing new since your last visit.</p>"
+    }
+}}
+<div class="dash-glance dash-glance-whatsnew">
+    {{#data}}
+        <p class="small text-muted mb-2">{{since}}</p>
+        <div data-region="whatsnew-list">
+            {{#groups}}
+                {{#showcourses}}
+                    <h5 class="h6 d-flex align-items-baseline mt-3 mb-1">
+                        <a href="{{courseurl}}" class="dash-glance-grow">{{{coursename}}}</a>
+                        <span class="small text-muted fw-normal font-weight-normal text-nowrap ms-2 ml-2">{{countlabel}}</span>
+                    </h5>
+                {{/showcourses}}
+                <ul class="list-unstyled mb-1">
+                    {{#items}}
+                        <li class="dash-glance-item d-flex align-items-start py-2">
+                            {{#iconurl}}<img src="{{iconurl}}" class="icon activityicon me-2 mr-2" alt="{{modname}}" title="{{modname}}">{{/iconurl}}
+                            <div class="dash-glance-grow">
+                                <a href="{{url}}">{{{name}}}</a>
+                                <div class="small text-muted">{{what}}</div>
+                            </div>
+                            <span class="small text-muted text-nowrap ms-2 ml-2" title="{{date}}">{{when}}</span>
+                        </li>
+                    {{/items}}
+                </ul>
+                {{#more}}<a href="{{moreurl}}" class="small">{{more}}</a>{{/more}}
+            {{/groups}}
+            {{#morecourses}}<p class="small text-muted mt-2 mb-0">{{morecourses}}</p>{{/morecourses}}
+        </div>
+        <p class="text-muted mb-0" data-region="whatsnew-seen" hidden>{{#str}} widget:whatsnew:allseen, block_dash {{/str}}</p>
+        {{#canmarkseen}}
+            <div class="mt-3" data-region="whatsnew-actions">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-action="block_dash-whatsnew-seen" data-time="{{now}}">
+                    {{#str}} widget:whatsnew:markseen, block_dash {{/str}}
+                </button>
+            </div>
+        {{/canmarkseen}}
+    {{/data}}
+    {{^data}}
+        {{{noresult}}}
+    {{/data}}
+</div>

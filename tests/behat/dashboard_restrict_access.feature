@@ -170,6 +170,7 @@ Feature: Dash block restrictions:restrict by course group
     #---Dash content:full layout added---#
     And I turn editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     Then I configure the "New Dash" block
     And I set the following fields to these values:
@@ -195,6 +196,7 @@ Feature: Dash block restrictions:restrict by course group
     #---Dash content:full layout added---#
     And I turn editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     Then I configure the "New Dash" block
     And I set the following fields to these values:
@@ -216,6 +218,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 3 page user block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course grade restriction---#
@@ -253,6 +256,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 3 page user block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course grade restriction---#
@@ -291,6 +295,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 1 page user block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -302,6 +307,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 2 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -331,6 +337,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 1 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -342,6 +349,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 2 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -365,6 +373,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 3 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -400,6 +409,7 @@ Feature: Dash block restrictions:restrict by course group
     And I click on "Test choice 1" "link" in the "region-main" "region"
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -436,6 +446,7 @@ Feature: Dash block restrictions:restrict by course group
     And I click on "SA" "link" in the "region-main" "region"
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -489,6 +500,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 1 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -511,6 +523,7 @@ Feature: Dash block restrictions:restrict by course group
     And I turn dash block editing mode on
     #---Course 1 page course block added---#
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     #---Enable course completion restriction---#
@@ -533,6 +546,7 @@ Feature: Dash block restrictions:restrict by course group
     When I am on the "Course 1" "Course" page logged in as "admin"
     And I turn dash block editing mode on
     And I add the "Dash" block
+    And I click on "Classic list" "button" in the "New Dash" "block"
     And I click on "Users" "radio"
     And I configure the "New Dash" block
     And I expand all fieldsets

@@ -26,18 +26,6 @@ defined('MOODLE_INTERNAL') || die;
 if ($ADMIN->fulltree) {
     require_once("$CFG->dirroot/blocks/dash/lib.php");
 
-    // Default high scores.
-    $settings->add(new admin_setting_configselect(
-        'block_dash/bootstrap_version',
-        get_string('bootstrapversion', 'block_dash'),
-        get_string('bootstrapversion_desc', 'block_dash'),
-        block_dash_is_totara() ? 3 : 4,
-        [
-            3 => 'Bootstrap 3.x',
-            4 => 'Bootstrap 4.x',
-        ]
-    ));
-
     // Css classes.
     $settings->add(new admin_setting_configtext(
         'block_dash/cssclass',
@@ -124,13 +112,31 @@ if ($ADMIN->fulltree) {
         PARAM_INT
     ));
 
-    $users = block_dash_get_suggest_users();
-    $settings->add(new admin_setting_configmultiselect(
+    // Chosen by searching: only the chosen users are loaded.
+    $settings->add(new \block_dash\admin\setting_users(
         'block_dash/suggestusers',
         get_string('suggestusers', 'block_dash'),
-        get_string('suggestusers_desc', 'block_dash'),
-        [],
-        $users
+        get_string('suggestusers_desc', 'block_dash')
+    ));
+
+    // The feature chooser of new blocks.
+    $settings->add(new admin_setting_heading(
+        'block_dash_chooser_heading',
+        get_string('chooserheading', 'block_dash'),
+        get_string('chooserheading_desc', 'block_dash')
+    ));
+    foreach (\block_dash\local\chooser::DEFAULT_RECOMMENDED as $place => $default) {
+        $settings->add(new \block_dash\admin\setting_chooser_items(
+            'block_dash/chooserrecommended_' . $place,
+            get_string('chooserrecommended:' . $place, 'block_dash'),
+            get_string('chooserrecommended_desc', 'block_dash'),
+            $default
+        ));
+    }
+    $settings->add(new \block_dash\admin\setting_chooser_items(
+        'block_dash/chooserhidden',
+        get_string('chooserhidden', 'block_dash'),
+        get_string('chooserhidden_desc', 'block_dash')
     ));
 
     $settings->add(new admin_setting_heading(
@@ -159,7 +165,6 @@ if ($ADMIN->fulltree) {
         $description = get_string('categoryimgfallbackdesc', 'block_dash');
         $default = 'categoryimg';
         $setting = new admin_setting_configstoredfile($name, $title, $description, $default, 0);
-        $setting->set_updatedcallback('theme_reset_all_caches');
         $settings->add($setting);
 
         $coursecats = core_course_category::make_categories_list();
@@ -172,15 +177,18 @@ if ($ADMIN->fulltree) {
             $description = get_string('categoryimgcategory', 'block_dash', ['category' => $value]);
             $filearea = 'categoryimg';
             $setting = new admin_setting_configstoredfile($name . $key, $title, $description, $default, $key);
-            $setting->set_updatedcallback('theme_reset_all_caches');
-            $settings->add($setting);
+                $settings->add($setting);
         }
         unset($coursecats);
     }
-
-    $PAGE->requires->js_amd_inline("
-        require(['core/form-autocomplete'], function(module) {
-            module.enhance('#id_s_block_dash_suggestusers');
-        });
-    ");
 }
+
+// Add the settings page before the gallery page, so "Dash" stays the first entry named Dash.
+$ADMIN->add('blocksettings', $settings);
+$ADMIN->add('blocksettings', new admin_externalpage(
+    'block_dash_gallery',
+    get_string('gallerymanage', 'block_dash'),
+    new moodle_url('/blocks/dash/gallery.php'),
+    'block/dash:managegallery'
+));
+$settings = null;

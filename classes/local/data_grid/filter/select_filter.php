@@ -213,7 +213,7 @@ abstract class select_filter extends filter {
         filter_collection_interface $filtercollection,
         $elementnameprefix = ''
     ) {
-        global $OUTPUT;
+        global $CFG, $OUTPUT;
 
         $activevalues = $this->get_active_option_values($filtercollection);
         $options = array_filter($this->options);
@@ -250,7 +250,8 @@ abstract class select_filter extends filter {
             'options' => $newoptions,
             'multiple' => true,
             'tabs' => $tags,
-            'label' => $selectlabel ?? '',
+            'label' => $selectlabel ?? $this->get_label(),
+            'isbs5' => $CFG->branch >= 500,
         ]);
     }
 }

@@ -76,6 +76,11 @@ class filter implements filter_interface {
     private $context;
 
     /**
+     * @var \Closure|null Returns the id of the course of the page the block is shown on.
+     */
+    private ?\Closure $pagecourseresolver = null;
+
+    /**
      * @var string
      */
     private $clausetype = self::CLAUSE_TYPE_WHERE;
@@ -469,6 +474,33 @@ class filter implements filter_interface {
     }
 
     /**
+     * Set what tells the course of the page the block is shown on.
+     *
+     * @param \Closure|null $resolver Returns the id of that course, or null when the page is outside a course.
+     */
+    public function set_page_course_resolver(?\Closure $resolver): void {
+        $this->pagecourseresolver = $resolver;
+    }
+
+    /**
+     * Context of the course the block is shown in.
+     *
+     * That is the course of the page, where the block's own context is outside it: on a course's enrolment page, whose
+     * context is the course's category, or for a block of a category or the site on a course's pages. Else the course
+     * of the block's context, which is the site on the front page.
+     *
+     * @return \context_course|null
+     */
+    public function get_course_context(): ?\context_course {
+        if ($this->pagecourseresolver && ($courseid = ($this->pagecourseresolver)())) {
+            if ($coursecontext = \context_course::instance($courseid, IGNORE_MISSING)) {
+                return $coursecontext;
+            }
+        }
+        return $this->get_context()->get_course_context(false) ?: null;
+    }
+
+    /**
      * Get clause type.
      *
      * @return string
@@ -522,8 +554,7 @@ class filter implements filter_interface {
     ): void {
         $fieldname = sprintf($fieldnameformat, $this->get_name());
 
-        $totaratitle = block_dash_is_totara() ? $this->get_label() : null;
-        $mform->addElement('advcheckbox', $fieldname . '[enabled]', $this->get_label(), $totaratitle);
+        $mform->addElement('advcheckbox', $fieldname . '[enabled]', $this->get_label());
 
         if ($this->get_help()) {
             [$identifier, $component] = $this->get_help();

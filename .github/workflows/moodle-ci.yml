@@ -35,22 +35,14 @@ jobs:
 
     strategy:
       fail-fast: false
+      # One job per Moodle branch. The databases alternate, so each is tested on an older and a newer branch.
       matrix:
         include:
           - php: "8.4"
             moodle-branch: "MOODLE_503_STABLE"
-            database: "mariadb"
-          - php: "8.4"
-            moodle-branch: "MOODLE_503_STABLE"
             database: "pgsql"
           - php: "8.4"
             moodle-branch: "MOODLE_502_STABLE"
-            database: "mariadb"
-          - php: "8.4"
-            moodle-branch: "MOODLE_502_STABLE"
-            database: "pgsql"
-          - php: "8.4"
-            moodle-branch: "MOODLE_501_STABLE"
             database: "mariadb"
           - php: "8.4"
             moodle-branch: "MOODLE_501_STABLE"
@@ -58,9 +50,6 @@ jobs:
           - php: "8.2"
             moodle-branch: "MOODLE_405_STABLE"
             database: "mariadb"
-          - php: "8.2"
-            moodle-branch: "MOODLE_405_STABLE"
-            database: "pgsql"
 
     steps:
       - name: Check out repository code

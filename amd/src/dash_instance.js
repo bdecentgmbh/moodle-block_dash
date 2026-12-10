@@ -1,9 +1,9 @@
 define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'core/modal_events',
-    'block_dash/preferences_modal', 'block_dash/datepicker', 'block_dash/select2', 'core/fragment', 'core/templates'],
-    function ($, UI, Log, Ajax, Notification, ModalEvents, PreferencesModal, DatePicker, Select2, Fragment, Templates) {
+    'block_dash/preferences_modal', 'block_dash/datepicker', 'block_dash/select2', 'core/templates'],
+    function ($, UI, Log, Ajax, Notification, ModalEvents, PreferencesModal, DatePicker, Select2, Templates) {
 
-        var DashInstance = function (root, blockInstanceId, blockContextid, editing, istotara, pagelayout,
-            pagecontext, sortDirections = {}) {
+        var DashInstance = function (root, blockInstanceId, blockContextid, editing, pagelayout,
+            pagecontext, sortDirections = {}, galleryItem = '', pageCourse = 0) {
 
             this.root = $(root);
             this.blockInstanceId = blockInstanceId;
@@ -13,9 +13,12 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
             this.editing = editing;
             this.sortField = null;
             this.sortDirections = sortDirections || {};
-            this.isTotara = istotara;
             this.pageLayout = pagelayout;
             this.pageContext = pagecontext;
+            // Gallery items embedded outside a block region are rendered again from the item and its context.
+            this.galleryItem = galleryItem || '';
+            // The page's course, which a page in another context names, such as a course's enrolment page.
+            this.pageCourse = parseInt(pageCourse, 10) || 0;
             this.init();
         };
 
@@ -139,8 +142,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 var prevVal = select.val();
                 // Remove checked is already checked.
                 if (elem.hasClass('is-checked')) {
-                    elem.removeClass('is-checked');
-                    elem.removeClass('btn-primary');
+                    elem.removeClass('is-checked btn-primary').addClass('btn-outline-secondary').attr('aria-pressed', 'false');
                     if (select.prop('multiple')) {
                         var index = prevVal.indexOf(value.toString());
                         if (index > -1) {
@@ -149,8 +151,7 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                         }
                     }
                 } else {
-                    elem.addClass('is-checked');
-                    elem.addClass('btn-primary');
+                    elem.addClass('is-checked btn-primary').removeClass('btn-outline-secondary').attr('aria-pressed', 'true');
                     if (select.prop('multiple')) {
                         prevVal.push(value);
                         value = prevVal;
@@ -182,10 +183,6 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 }
                 this.refresh();
             }.bind(this));
-
-            if (this.isTotara) {
-                this.setDynamicTable();
-            }
 
             this.loadAjaxPagination();
         };
@@ -235,6 +232,9 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     "sort_direction": sortDirection,
                     "pagelayout": this.pageLayout,
                     "pagecontext": this.pageContext,
+                    "gallery_item": this.galleryItem,
+                    "context_id": this.galleryItem ? this.blockContextid : 0,
+                    "page_course": this.pageCourse,
                 }
             };
             return Ajax.call([request])[0];
@@ -289,6 +289,8 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                 }
                 $(element).select2({
                     dropdownParent: this.getRoot(),
+                    // The filter bar sizes each filter; the box fills it.
+                    width: '100%',
                     allowClear: true,
                     theme: 'bootstrap4',
                     placeholder: placeholder
@@ -301,51 +303,6 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     }
                 });
             }.bind(this));
-        };
-
-        DashInstance.prototype.setDynamicTable = function () {
-
-            $('body').delegate('[data-table-dynamic="true"] thead th a', 'click', function (e) {
-                e.preventDefault();
-                updateTable($(this));
-            });
-
-            $('body').delegate('.modal-body .paging a', 'click', function (e) {
-                e.preventDefault();
-                updateTable($(this));
-            });
-
-            var updateTable = function (element) {
-
-                var table = element.parents('.modal-body').find('table');
-
-                var href = element.attr('href');
-                var params = new URL(href).searchParams;
-                var page = params.get('page');
-                var sortfield = params.get('tsort');
-                if (sortfield == '') {
-                    sortfield = table.data('table-sort');
-                }
-
-                var tablehandler = table.data('table-handler');
-                var filter = table.data('table-filter');
-                var uniqueid = table.data('table-uniqueid');
-                var context = table.data('table-context');
-
-                var data = {
-                    handler: tablehandler,
-                    filter: filter,
-                    uniqueid: uniqueid,
-                    sort: sortfield,
-                    page: page
-                };
-
-                Fragment.loadFragment('block_dash', 'loadtable', context, data).then((html, js) => {
-                    $('.modal-body').html(html);
-                    Templates.runTemplateJS(js);
-                    return html;
-                }).catch(Notification.exception);
-            };
         };
 
         DashInstance.prototype.loadAjaxPagination = function () {
@@ -370,6 +327,9 @@ define(['jquery', 'jqueryui', 'core/log', 'core/ajax', 'core/notification', 'cor
                     "sort_direction": sortDirection,
                     "pagelayout": this.pageLayout,
                     "pagecontext": this.pageContext,
+                    "gallery_item": this.galleryItem,
+                    "context_id": this.galleryItem ? this.blockContextid : 0,
+                    "page_course": this.pageCourse,
                 }
             };
 

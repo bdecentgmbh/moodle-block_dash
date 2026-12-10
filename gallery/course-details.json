@@ -1,0 +1,22 @@
+{
+    "format": "block_dash",
+    "version": 1,
+    "requires": [
+        "block_dash"
+    ],
+    "name": "Course details",
+    "config": {
+        "title": "Course details",
+        "data_source_idnumber": "block_dash\\local\\widget\\coursemeta\\coursemeta_widget",
+        "preferences": {
+            "fields": ["shortname", "category", "startdate", "customfields"],
+            "display": "list",
+            "showlabels": 1
+        },
+        "showheader": 1,
+        "width": 100,
+        "hide_when_empty": 1
+    },
+    "files": [],
+    "datasource_data": []
+}

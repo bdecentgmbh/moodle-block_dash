@@ -75,7 +75,7 @@ class block_dash_download_table extends \table_sql {
     public function query_db($pagesize, $useinitialsbar = true) {
         global $DB;
         if ($this->datasource) {
-            // The query of the data source, which keeps its row limit.
+            // The query of the data source, with its row limit and time limit.
             $this->rawdata = $this->datasource->get_query()->query();
             return;
         }

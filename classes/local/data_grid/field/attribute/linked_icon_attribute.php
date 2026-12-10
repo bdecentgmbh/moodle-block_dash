@@ -25,7 +25,8 @@
 namespace block_dash\local\data_grid\field\attribute;
 
 /**
- * Transforms URL to button.
+ * The icon option (a pix icon) with the title option, linked to the field's value, a web or relative URL; nothing
+ * when the value is no such URL.
  *
  * @package block_dash
  */

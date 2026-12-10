@@ -7,11 +7,6 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
     cursor: pointer;
 }
 
-.block_dash .filter-form .filter-form-control {
-    width: auto;
-    display: inline;
-    margin-right: 0.25rem;
-}
 
 .dash-preferences-form .col-form-label {
     font-weight: bold;
@@ -20,13 +15,53 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
     width: 100%;
     justify-content: left;
 }
-/** Fix fields for totara **/
-.dash-preferences-form #fgroup_id_available_fields .felement > span {
-    display: block;
-}
-
 .block_dash .dash-table th {
     white-space: nowrap;
+}
+/** The image on top of a card fills it, with the card's rounded corners at the top. **/
+.block_dash .dash-container .dash-block-content .card-layout-row .card > img.img-responsive,
+.block_dash .dash-container .dash-block-content .card-layout-row .card > a > img.img-responsive {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--bs-card-inner-border-radius, calc(.5rem - 1px)) var(--bs-card-inner-border-radius, calc(.5rem - 1px)) 0 0;
+}
+/** Images in table cells, such as course images, as thumbnails that keep their proportions. **/
+.block_dash .dash-table > tbody > tr > td > img.img-responsive,
+.block_dash .dash-table > tbody > tr > td > a > img.img-responsive {
+    width: auto;
+    height: auto;
+    max-width: 8rem;
+    max-height: 4.5rem;
+    border-radius: .25rem;
+}
+
+/** My learning in a narrow region, such as the block drawer: the stacked phone layout instead of two columns. **/
+.block_dash .block_dash-info-element {
+    container-type: inline-size; /* stylelint-disable-line csstree/validator */
+}
+
+/* stylelint-disable-next-line csstree/validator */
+@container (max-width: 36rem) {
+    .block_dash-info-element .course-info-block > .row > .d-md-block {
+        display: none !important; /* stylelint-disable-line declaration-no-important */
+    }
+    .block_dash-info-element .course-info-block > .row > .d-md-none {
+        display: block !important; /* stylelint-disable-line declaration-no-important */
+    }
+    .block_dash .block_dash-info-element .course-info-block .left-block .img-block {
+        width: 100%;
+        max-width: none;
+        height: auto;
+        aspect-ratio: 16 / 9;
+    }
+    .block_dash .block_dash-info-element .course-info-block .left-block .img-block img {
+        border-radius: var(--bs-border-radius, .5rem);
+    }
 }
 
 /** Position background image nicely **/
@@ -83,11 +118,6 @@ body#page-blocks-dash-data-source .ui-sortable-helper {
 
 .block_dash .dash-sort {
     cursor: pointer;
-}
-
-.block_dash .bootstrap3 .row.flex,
-.block_dash .bootstrap3 .col-sm-3.flex {
-    display: flex;
 }
 
 #fgroup_id_available_fields .form-check-inline.fitem {
@@ -479,11 +509,9 @@ body .select2-container {
     margin-bottom: 15px;
     opacity: .4;
 }
-/*totara*/
 .editing .block_dash-info-element .course-info-block .left-block .badge-block ul li {
     margin-right: 15px;
 }
-/*totara*/
 
 .block_dash-info-element .course-info-block .left-block .badge-block ul li.collected {
     opacity: 1;
@@ -615,13 +643,31 @@ h5 .completion-card.completed p i {
 .block_dash.block .card-body .dash-block-content .downloadreport {
     text-align: right;
 }
-.dash-block-content .dash-filters form.filter-form:after {
-    content: '';
-    display: block;
-    clear: both;
+/** Filter bar: the filters in one row, wrapping when there are many or the block is narrow. **/
+.dash-block-content .dash-filters form.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
 }
 .dash-block-content .dash-filters form.filter-form > * {
-    margin: 10px;
+    margin: 0;
+}
+.dash-block-content .dash-filters form.filter-form > .dash-filter-select,
+.dash-block-content .dash-filters form.filter-form > .dash-filter-date {
+    flex: 0 1 15rem;
+    min-width: 10rem;
+}
+.dash-block-content .dash-filters .dash-filter .select2.select2-container {
+    max-width: none;
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .dash-block-content .dash-filters form.filter-form > .dash-filter-select,
+    .dash-block-content .dash-filters form.filter-form > .dash-filter-date {
+        flex: 1 1 calc(50% - .25rem);
+    }
 }
 .block_dash-info-element .course-info-block .right-block .info-block .accordion-block .card-body {
     padding-top: 0;
@@ -704,13 +750,6 @@ h5:before,
 .section-action {
     opacity: .5;
 }
-.dash-block-content .dash-filters form.filter-form > .sort-group .filter-form-control {
-    max-width: 300px;
-    border: 1px solid #ced4da;
-}
-.dash-block-content .dash-filters form.filter-form > .sort-group button {
-    margin-bottom: 10px;
-}
 
 @media (min-width: 1400px) {
     .block_dash-info-element .course-info-block .left-block .img-block {
@@ -749,14 +788,6 @@ h5:before,
     }
 }
 
-@media (min-width: 767px) {
-    .dash-block-content .dash-filters form.filter-form > .sort-group {
-        width: 47%;
-        vertical-align: top;
-        display: inline-flex;
-        flex-direction: column;
-    }
-}
 
 @media (max-width: 767px) {
     .block_dash-info-element .course-info-block .row {
@@ -872,10 +903,6 @@ h5:before,
     }
 }
 
-.path-totara .dash-widget-table .resettable {
-    display: none;
-}
-
 /*Suggested contact*/
 .block_dash .suggested-contact {
     margin-top: 20px;
@@ -944,16 +971,6 @@ h5:before,
 }
 #page-admin-setting-blocksettingdash #page #page-content #region-main {
     overflow: visible;
-}
-
-.path-totara.used-region-side-pre.used-region-side-post .course-enrol-block
-.add-course-block .form-group select.form-control + span.select2 {
-    max-width: 380px;
-}
-
-.path-totara.used-region-side-pre.used-region-side-post .dash-block-content
-.dash-filters form.filter-form > .form-control:last-child {
-    max-width: none;
 }
 
 .block_dash .dash-container {
@@ -1747,7 +1764,6 @@ tr.dash-details-expanded {
     border-top-right-radius: 5px;
 }
 .block_dash .dash-container .dash-block-content .card img {
-    max-height: none;
     height: 100%;
     object-fit: cover;
     border-radius: 7px;
@@ -2839,4 +2855,54 @@ tr.dash-details-expanded {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+/* Gallery picker and preview: use most of the page width. */
+.block-dash-gallery-modal .modal-dialog {
+    max-width: 90vw;
+}
+
+.block-dash-gallery-preview {
+    max-height: 65vh;
+    overflow: auto;
+}
+
+/* Pickers on narrow screens show the list or the selected option, one at a time. */
+@media (max-width: 767.98px) {
+    .block-dash-gallery-picker.show-detail [data-region="picker-list"],
+    .block-dash-gallery-picker:not(.show-detail) [data-region="picker-detail"] {
+        display: none;
+    }
+}
+
+.dir-rtl .block-dash-gallery-picker [data-region="picker-list"] .list-group-item .icon,
+.dir-rtl .block-dash-gallery-picker [data-action="picker-back"] .icon {
+    /* The picker's arrows point the other way, not the icons of a preview. */
+    transform: scaleX(-1);
+}
+
+/* Widgets showing the user's own situation at a glance. */
+.dash-glance .dash-glance-progress {
+    height: .5rem;
+}
+
+.dash-glance .dash-glance-figure {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dash-glance .dash-glance-grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dash-glance .dash-glance-item + .dash-glance-item {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/** Suggestions of a new block: as many columns as the block's width allows. **/
+.block-dash-chooser-suggestions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: .5rem;
 }

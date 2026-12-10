@@ -183,17 +183,12 @@ class accordion_layout2 extends accordion_layout {
 
         for ($i = 1; $i <= 4; $i++) {
             if (isset($preferences["field{$i}_icon"]) && !empty($preferences["field{$i}_icon"])) {
-                if (block_dash_is_totara()) {
-                    // Convert to flex icon output.
-                    $preferences["field{$i}_icon"] = $OUTPUT->flex_icon($preferences["field{$i}_icon"]);
+                $parts = explode(':', $preferences["field{$i}_icon"]);
+                if (count($parts) == 2) {
+                    $preferences["field{$i}_icon"] = $OUTPUT->pix_icon($parts[1], '', $parts[0]);
                 } else {
-                    $parts = explode(':', $preferences["field{$i}_icon"]);
-                    if (count($parts) == 2) {
-                        $preferences["field{$i}_icon"] = $OUTPUT->pix_icon($parts[1], '', $parts[0]);
-                    } else {
-                        // The template outputs the icon as markup, so only a rendered icon may stay.
-                        unset($preferences["field{$i}_icon"]);
-                    }
+                    // The template outputs the icon as markup, so only a rendered icon may stay.
+                    unset($preferences["field{$i}_icon"]);
                 }
             }
         }

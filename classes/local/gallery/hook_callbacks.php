@@ -43,7 +43,8 @@ class hook_callbacks {
         $dir = $CFG->dirroot . '/blocks/dash/gallery';
         $hook->add_item('block_dash', 'my-learning', $dir . '/my-learning.json', ['embeddable' => true]);
         $hook->add_item('block_dash', 'participants', $dir . '/participants.json');
-        $names = ['continue-learning', 'course-progress', 'due-soon', 'course-team', 'course-details', 'announcements', 'to-grade'];
+        $names = ['continue-learning', 'course-progress', 'due-soon', 'course-team', 'course-details', 'whats-new',
+            'announcements', 'to-grade'];
         foreach ($names as $name) {
             $hook->add_item('block_dash', $name, $dir . '/' . $name . '.json', ['embeddable' => true]);
         }

@@ -167,6 +167,11 @@ function block_dash_register_widget() {
             'help' => 'widget:coursemeta',
         ],
         [
+            'name' => get_string('widget:whatsnew', 'block_dash'),
+            'identifier' => \block_dash\local\widget\whatsnew\whatsnew_widget::class,
+            'help' => 'widget:whatsnew',
+        ],
+        [
             'name' => get_string('widget:announcements', 'block_dash'),
             'identifier' => \block_dash\local\widget\announcements\announcements_widget::class,
             'help' => 'widget:announcements',
@@ -575,4 +580,20 @@ function block_dash_get_card_column_customclass($column) {
         default:
             return '';
     }
+}
+
+/**
+ * User preferences of Dash that the user may change themselves, such as through web services.
+ *
+ * @return array
+ */
+function block_dash_user_preferences(): array {
+    return [
+        \block_dash\local\widget\whatsnew\whatsnew_widget::SEEN_PREFERENCE => [
+            'type' => PARAM_INT,
+            'null' => NULL_NOT_ALLOWED,
+            'default' => 0,
+            'permissioncallback' => [core_user::class, 'is_current_user'],
+        ],
+    ];
 }

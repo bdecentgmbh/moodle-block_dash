@@ -35,6 +35,7 @@ use block_dash\local\widget\courseteam\courseteam_widget;
 use block_dash\local\widget\duesoon\duesoon_widget;
 use block_dash\local\widget\glance_widget;
 use block_dash\local\widget\tograde\tograde_widget;
+use block_dash\local\widget\whatsnew\whatsnew_widget;
 
 /**
  * Unit tests for the widgets that show the user's own situation at a glance.
@@ -48,6 +49,7 @@ use block_dash\local\widget\tograde\tograde_widget;
  * @covers \block_dash\local\widget\coursemeta\coursemeta_widget
  * @covers \block_dash\local\widget\announcements\announcements_widget
  * @covers \block_dash\local\widget\tograde\tograde_widget
+ * @covers \block_dash\local\widget\whatsnew\whatsnew_widget
  */
 final class glance_widgets_test extends \advanced_testcase {
     /**
@@ -128,6 +130,7 @@ final class glance_widgets_test extends \advanced_testcase {
             'course-details' => coursemeta_widget::class,
             'announcements' => announcements_widget::class,
             'to-grade' => tograde_widget::class,
+            'whats-new' => whatsnew_widget::class,
         ];
         $course = $this->getDataGenerator()->create_course();
         foreach ($widgets as $name => $class) {
@@ -442,6 +445,84 @@ final class glance_widgets_test extends \advanced_testcase {
         // Nothing outside a course.
         $widget = new coursemeta_widget(\context_user::instance($student->id));
         $this->assertTrue($widget->is_empty());
+    }
+
+    /**
+     * What's new lists what others changed that the user may see: activities, forum posts and opened activities.
+     */
+    public function test_whats_new(): void {
+        global $DB;
+
+        $generator = $this->getDataGenerator();
+        $forumgenerator = $generator->get_plugin_generator('mod_forum');
+        $course = $generator->create_course(['fullname' => 'Marketing', 'groupmode' => SEPARATEGROUPS]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $student = $generator->create_and_enrol($course, 'student');
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $now = time();
+
+        // The teacher adds a page, a hidden page, a forum with group discussions and a quiz that opened an hour ago.
+        $this->setUser($teacher);
+        $pages = [
+            $generator->create_module('page', ['course' => $course->id, 'name' => 'Slides week 9']),
+            $generator->create_module('page', ['course' => $course->id, 'name' => 'Hidden draft', 'visible' => 0]),
+        ];
+        // What core's Recent activity block records when the activity form adds them; the generator doesn't.
+        foreach ($pages as $page) {
+            $DB->insert_record('block_recent_activity', ['courseid' => $course->id, 'cmid' => $page->cmid, 'timecreated' => $now,
+                'userid' => $teacher->id, 'action' => 0]);
+        }
+        $forum = $generator->create_module('forum', ['course' => $course->id, 'name' => 'Questions',
+            'groupmode' => SEPARATEGROUPS]);
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $teacher->id,
+            'name' => 'Assignment 2', 'groupid' => -1]);
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $teacher->id,
+            'name' => 'Group work', 'groupid' => $group->id]);
+        $generator->create_module('quiz', ['course' => $course->id, 'name' => 'Quiz 4', 'timeopen' => $now - HOURSECS]);
+        $this->setUser($student);
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $student->id,
+            'name' => 'My own question', 'groupid' => -1]);
+
+        $items = whatsnew_widget::get_course_items($course, $now - DAYSECS, $now, $student->id);
+        $names = array_column($items, 'what', 'name');
+        $this->assertSame('New', $names['Slides week 9']);
+        $this->assertSame('New discussion', $names['Assignment 2']);
+        $this->assertSame('Now open', $names['Quiz 4'] ?? null);
+        $this->assertArrayNotHasKey('Hidden draft', $names);
+        $this->assertArrayNotHasKey('Group work', $names, 'A group the student is not in');
+        $this->assertArrayNotHasKey('My own question', $names);
+        $this->assertStringContainsString('mod/forum/discuss.php', array_column($items, 'url', 'name')['Assignment 2']);
+
+        // The teacher sees the student's post, but not their own changes; that the quiz opened is news to everyone.
+        $items = whatsnew_widget::get_course_items($course, $now - DAYSECS, $now, $teacher->id);
+        $this->assertSame(['My own question', 'Quiz 4'], array_column($items, 'name'));
+
+        // In the course, the widget lists the course's items; nothing once marked as seen.
+        $widget = new whatsnew_widget(\context_course::instance($course->id));
+        $data = $widget->build_widget();
+        $this->assertCount(1, $data['groups']);
+        $this->assertFalse($data['showcourses']);
+        $this->assertTrue($data['canmarkseen']);
+        set_user_preference(whatsnew_widget::SEEN_PREFERENCE, $now + 1);
+        $widget = new whatsnew_widget(\context_course::instance($course->id));
+        $this->assertTrue($widget->is_empty());
+    }
+
+    /**
+     * What's new looks back to the last visit, at least the minimum period, at most 30 days, not before "seen".
+     */
+    public function test_whats_new_since(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        $now = time();
+        $widget = new whatsnew_widget(\context_system::instance());
+        $this->assertSame($now - 7 * DAYSECS, $widget->get_since($now - HOURSECS, $now), 'A quick second visit');
+        $this->assertSame($now - 10 * DAYSECS, $widget->get_since($now - 10 * DAYSECS, $now));
+        $this->assertSame($now - 30 * DAYSECS, $widget->get_since($now - 60 * DAYSECS, $now));
+        $this->assertSame($now - 7 * DAYSECS, $widget->get_since(0, $now), 'No visit yet');
+        $widget->set_preferences(['mindays' => 1]);
+        $this->assertSame($now - DAYSECS, $widget->get_since($now - HOURSECS, $now));
+        set_user_preference(whatsnew_widget::SEEN_PREFERENCE, $now - 2 * HOURSECS);
+        $this->assertSame($now - 2 * HOURSECS, $widget->get_since($now - 10 * DAYSECS, $now));
     }
 
     /**

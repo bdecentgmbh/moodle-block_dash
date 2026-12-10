@@ -2,8 +2,8 @@
 Feature: Widgets that show the user's own situation at a glance
   In order to see at a glance where I stand and what to do next
   As a student or teacher
-  I can see the Continue learning, Course progress, Due soon, Course team, Course details, Announcements and
-  To grade widgets
+  I can see the Continue learning, Course progress, Due soon, Course team, Course details, What's new,
+  Announcements and To grade widgets
 
   Background:
     Given the following "courses" exist:
@@ -185,6 +185,33 @@ Feature: Widgets that show the user's own situation at a glance
     Then I should see "Enrolment options"
     And I should see "Grace Teacher" in the "Course team" "block"
     And I should not see "Ada Teacher" in the "Course team" "block"
+
+  @javascript
+  Scenario: What's new lists the new posts of others in the course and on the dashboard until marked as seen
+    Given the following "activities" exist:
+      | activity | course | idnumber | name      |
+      | forum    | C1     | forum1   | Questions |
+    And the following "mod_forum > discussions" exist:
+      | forum  | user     | name         | subject      | message     |
+      | forum1 | teacher1 | Assignment 2 | Assignment 2 | Due Friday  |
+      | forum1 | student1 | My question  | My question  | Help please |
+    And the following "block_dash > dash blocks" exist:
+      | type   | name     | title      | course |
+      | widget | whatsnew | What's new | C1     |
+    And the following "block_dash > dash blocks default" exist:
+      | type   | name     | title          |
+      | widget | whatsnew | New everywhere |
+    When I am on the "Course 1" course page logged in as student1
+    Then I should see "Assignment 2" in the "What's new" "block"
+    And I should see "New discussion" in the "What's new" "block"
+    And I should not see "My question" in the "What's new" "block"
+    And I follow dashboard
+    And I should see "Course 1" in the "New everywhere" "block"
+    And I should see "Assignment 2" in the "New everywhere" "block"
+    And I click on "Mark all as seen" "button" in the "New everywhere" "block"
+    And I should see "You're all caught up." in the "New everywhere" "block"
+    And I reload the page
+    And I should see "Nothing new since your last visit." in the "New everywhere" "block"
 
   Scenario: Announcements shows the posts of the user's courses and of the site, respecting groups and tracking
     Given the following "groups" exist:

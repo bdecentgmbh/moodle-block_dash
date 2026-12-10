@@ -162,7 +162,7 @@ Feature: Widgets that show the user's own situation at a glance
     And I should not see "Internal note" in the "Course details" "block"
     And I should not see "Exam" in the "Course details" "block"
     And I should see "C3" in the "Course strip" "block"
-    And I should not see "Short name" in the "Course strip" "block"
+    And ".text-muted" "css_element" should not exist in the "Course strip" "block"
     And I log out
     And I am on the "Course 3" course page logged in as teacher2
     And I should see "Room booked" in the "Course details" "block"

@@ -24,6 +24,8 @@
 
 namespace block_dash\local\data_grid\filter;
 
+use block_dash\local\record_scope;
+
 /**
  * Class user_profile_field_filter.
  *
@@ -77,10 +79,11 @@ class user_profile_field_filter extends select_filter {
     public function init() {
         global $DB;
 
+        [$scopesql, $params] = record_scope::get_sql('user', 'uid.userid');
         $params['fieldid'] = $this->profilefieldid;
 
         $options = $DB->get_records_sql_menu("SELECT uid.data AS key1, uid.data AS key2 FROM {user_info_data} uid
-                                              WHERE uid.fieldid = :fieldid
+                                              WHERE uid.fieldid = :fieldid $scopesql
                                               GROUP BY uid.data", $params);
 
         foreach ($options as $key => $option) {

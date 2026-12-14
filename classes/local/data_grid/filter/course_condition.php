@@ -24,6 +24,7 @@
 
 namespace block_dash\local\data_grid\filter;
 
+use block_dash\local\record_scope;
 use moodleform;
 use MoodleQuickForm;
 
@@ -86,7 +87,11 @@ class course_condition extends condition {
 
         $fieldname = sprintf($fieldnameformat, $this->get_name());
 
-        $courses = $DB->get_records_sql_menu('SELECT id, shortname FROM {course} WHERE format != :format', ['format' => 'site']);
+        [$scopesql, $params] = record_scope::get_sql('course', '{course}.id');
+        $courses = $DB->get_records_sql_menu(
+            "SELECT id, shortname FROM {course} WHERE format != :format $scopesql",
+            ['format' => 'site'] + $params
+        );
 
         $select = $mform->addElement(
             'select',

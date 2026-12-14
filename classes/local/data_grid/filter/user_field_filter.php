@@ -24,6 +24,8 @@
 
 namespace block_dash\local\data_grid\filter;
 
+use block_dash\local\record_scope;
+
 /**
  * Class user_field_filter.
  *
@@ -60,8 +62,9 @@ class user_field_filter extends select_filter {
 
         $userfield = $this->userfield;
 
+        [$scopesql, $params] = record_scope::get_sql('user', '{user}.id');
         $data = $DB->get_records_sql_menu("SELECT DISTINCT $userfield, $userfield AS value
-                                           FROM {user} where $userfield <> ''");
+                                           FROM {user} where $userfield <> '' $scopesql", $params);
 
         $this->add_options($data);
 

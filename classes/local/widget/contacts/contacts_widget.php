@@ -24,6 +24,7 @@
 
 namespace block_dash\local\widget\contacts;
 
+use block_dash\local\record_scope;
 use block_dash\local\widget\abstract_widget;
 use context_block;
 use moodle_url;
@@ -312,6 +313,11 @@ class contacts_widget extends abstract_widget {
         $users = array_filter($users, function ($value) {
             return !is_null($value) && $value !== '';
         });
+        [$scopesql, $scopeparams] = record_scope::get_sql('user', '{user}.id');
+        if ($users && $scopesql !== '') {
+            [$insql, $inparams] = $DB->get_in_or_equal($users, SQL_PARAMS_NAMED, 'sgs');
+            $users = $DB->get_fieldset_select('user', 'id', "id $insql $scopesql", $inparams + $scopeparams);
+        }
         if (!empty($users)) {
             foreach ($users as $suggestuser) {
                 if (in_array($suggestuser, array_keys($suggestions))) {
@@ -360,6 +366,10 @@ class contacts_widget extends abstract_widget {
         int $limit
     ): array {
         global $DB;
+
+        [$scopesql, $scopeparams] = record_scope::get_sql('user', $userfield);
+        $from .= $scopesql;
+        $params += $scopeparams;
 
         $userids = array_keys($suggested);
         $newsql = '';
